@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en" data-app="read">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Reading Tracker</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <strong id="appTitle">Reading Tracker</strong>
+      <span id="syncBadge" class="badge">Offline</span>
+    </div>
+    <div class="top-actions">
+      <button id="btnSync" class="btn-sm" title="Sync Now">Sync</button>
+      <button id="btnQuickAdd" class="btn-sm primary">+ Add</button>
+      <button id="btnSettings" class="btn-sm">Setup</button>
+    </div>
+  </header>
+
+  <section class="controls" id="filterBar">
+    <input type="search" id="searchInput" placeholder="Search title, author, ship, tags...">
+    <div class="chip-row" id="chipRow"></div>
+  </section>
+
+  <main id="mainView" class="container"></main>
+
+  <nav class="tabbar">
+    <button class="tab active" data-tab="reading">Reading</button>
+    <button class="tab" data-tab="fics">Fics</button>
+    <button class="tab" data-tab="books">Books</button>
+    <button class="tab" data-tab="down">Down</button>
+    <button class="tab" data-tab="stats">Stats</button>
+  </nav>
+
+  <div id="modalBackdrop" class="modal-backdrop hidden">
+    <div class="modal-card" id="modalContent"></div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

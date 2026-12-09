@@ -1,0 +1,9 @@
+{
+  "name": "Reading Tracker",
+  "short_name": "ReadTrack",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#191514",
+  "theme_color": "#b67162",
+  "icons": []
+}
