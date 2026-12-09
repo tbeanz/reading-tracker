@@ -287,8 +287,11 @@ window.toggleFlag = async (idx, col) => {
 
 window.promptStart = idx => {
   const f = db.Fics[idx];
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Toronto" });
   const est = f["Kobo Pages"] || Math.round((Number(f["Words"]) || 0) / 150) || "";
   openModal(`<h3>Start: ${esc(f["Title"])}</h3><br>
+    <div class="field"><label>Date Started</label>
+      <input id="stDate" type="date" value="${today}"></div>
     <div class="field"><label>Kobo Physical Pages</label>
       <input id="stPages" type="number" value="${esc(est)}"></div>
     <div class="field"><label>Read Mode</label>
@@ -303,16 +306,23 @@ window.promptStart = idx => {
 window.confirmStart = async idx => {
   const f = db.Fics[idx];
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Toronto" });
+  const chosenDate = $("stDate").value || today;
   Object.assign(f, { "Reading Status": "Reading", "On Kobo": true,
     "Kobo Pages": Number($("stPages").value) || f["Kobo Pages"],
-    "Date Started": today, "Read Mode": $("stMode").value });
+    "Date Started": chosenDate, "Read Mode": $("stMode").value });
   closeModal();
   await queueAction({ action: "upsert", tab: "Fics", keyCol: "Identifiers", row: f });
 };
 
 window.promptFinish = idx => {
   const f = db.Fics[idx];
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Toronto" });
+  const stVal = String(f["Date Started"] || "").slice(0, 10) || today;
   openModal(`<h3>Finish: ${esc(f["Title"])}</h3><br>
+    <div class="field"><label>Date Started</label>
+      <input id="finStartDate" type="date" value="${esc(stVal)}"></div>
+    <div class="field"><label>Date Finished</label>
+      <input id="finDate" type="date" value="${today}"></div>
     <div class="field"><label>Pages Read This Session</label>
       <input id="finPages" type="number" value="${esc(f["Kobo Pages"] || "")}"></div>
     <div class="field"><label>Chapters Read (e.g. 1-12)</label>
@@ -323,7 +333,9 @@ window.promptFinish = idx => {
 window.confirmFinish = async idx => {
   const f = db.Fics[idx];
   const now = new Date();
-  const ldate = now.toLocaleDateString("en-CA", { timeZone: "America/Toronto" });
+  const today = now.toLocaleDateString("en-CA", { timeZone: "America/Toronto" });
+  const ldate = $("finDate").value || today;
+  const sdate = $("finStartDate").value || ldate;
   const pRead = Number($("finPages").value) || Number(f["Kobo Pages"]) || 0;
   const kTot = Number(f["Kobo Pages"]) || pRead || 1;
   const wTot = Number(f["Words"]) || 0;
@@ -331,7 +343,7 @@ window.confirmFinish = async idx => {
   const done = String(f["Short Status"] || "").includes("\u2705");
   const nextSt = done ? "RTD" : "WIP";
   const log = { "Log ID": "LOG-" + Date.now(), "Fic ID": f["Identifiers"], "Type": "Fic",
-    "Date Started": f["Date Started"] || ldate, "Date Finished": ldate,
+    "Date Started": sdate, "Date Finished": ldate,
     "Words Logged": wLog, "Pages Read": pRead, "Chapters Read": $("finChaps").value,
     "Timestamp UTC": now.toISOString(), "Local Date": ldate };
   db.Reading_Log.unshift(log);
