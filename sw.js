@@ -1,5 +1,5 @@
-const CACHE = "readtrack-v2";
-const ASSETS = ["./", "./index.html", "./style.css?v=2", "./app.js?v=2", "./manifest.json"];
+const CACHE = "readtrack-v3";
+const ASSETS = ["./", "./index.html", "./style.css?v=3", "./app.js?v=3", "./manifest.json"];
 self.addEventListener("install", e => {
   self.skipWaiting();
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)));

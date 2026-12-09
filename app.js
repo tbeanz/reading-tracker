@@ -117,14 +117,56 @@ function ficCardHtml(f, idx) {
   </div>`;
 }
 
+let readingSearchOpen = false;
+function fmtWords(w) {
+  const n = Number(w) || 0;
+  if (!n) return "";
+  if (n < 1000) return n + "w";
+  const r = Math.round(n / 100) / 10;
+  return (r % 1 === 0 ? r.toFixed(0) : r.toFixed(1)) + "k";
+}
+
 function renderReading(main) {
+  $("filterBar").classList.toggle("hidden", !readingSearchOpen);
+  $("btnSearchToggle").classList.remove("hidden");
   let list = db.Fics.map((f, i) => ({ f, i }))
     .filter(x => x.f["Reading Status"] === "Reading" && matchQuery(x.f));
-  if (activeChip === "Needs Update") list = list.filter(x => x.f["Needs Update"]);
-  if (activeChip === "Favorites") list = list.filter(x => x.f["Favorite"]);
-  main.innerHTML = list.length ? list.map(x => ficCardHtml(x.f, x.i)).join("")
-    : `<div class="card">Nothing currently in Reading.</div>`;
+  main.innerHTML = list.length ? list.map(({ f, i }) => {
+    const fav = f["Favorite"] ? " &#9829;" : "";
+    const mode = f["Read Mode"] ? `<span class="pill">${esc(f["Read Mode"])}</span>` : "";
+    const r1 = [String(f["Date Published"] || "").slice(0, 10), f["Timing"],
+      f["Short Status"], f["Rated"]].filter(Boolean)
+      .map(v => `<span class="pill">${esc(v)}</span>`).join("");
+    const r2 = [fmtWords(f["Words"]), f["Kobo Pages"] ? f["Kobo Pages"] + "p" : "",
+      f["Ship"]].filter(Boolean)
+      .map(v => `<span class="pill">${esc(v)}</span>`).join("");
+    const st = String(f["Date Started"] || "").slice(0, 10);
+    return `<div class="card" onclick="openFicDetail(${i})">
+      <div class="card-head">
+        <div><div class="card-title-lg">${esc(f["Title"])}</div>
+          <div class="card-author">${esc(f["Author"])}</div></div>
+        <div class="pill-row">${mode}${fav}</div>
+      </div>
+      <div class="meta-row">${r1}</div>
+      <div class="meta-row">${r2}</div>
+      <div class="read-foot" onclick="event.stopPropagation()">
+        <span class="read-started">${st ? "Started: " + esc(st) : ""}</span>
+        <div class="read-btns">
+          <button class="btn-sm primary" onclick="promptFinish(${i})">Finish</button>
+          <button class="btn-sm" onclick="addQuoteOrNote(${i})">+ Quote / Note</button>
+        </div>
+      </div>
+    </div>`;
+  }).join("") : `<div class="card">Nothing currently in Reading.</div>`;
 }
+
+window.addQuoteOrNote = idx => {
+  openModal(`<h3>Add to Fic</h3><br><div class="pill-row">
+    <button class="btn primary" onclick="closeModal();addQuote(${idx})">+ Quote</button>
+    <button class="btn" onclick="closeModal();addNote(${idx})">+ Note</button>
+    <button class="btn" onclick="closeModal()">Cancel</button>
+  </div>`);
+};
 
 function renderFics(main) {
   let list = db.Fics.map((f, i) => ({ f, i })).filter(x => matchQuery(x.f));
@@ -394,11 +436,11 @@ window.openBookDetail = idx => {
 document.querySelectorAll(".tab").forEach(btn => btn.addEventListener("click", () => {
   document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
   btn.classList.add("active");
-  activeTab = btn.dataset.tab;
+  activeTab = btn.dataset.tab; $("filterBar").classList.toggle("hidden", activeTab === "reading" && !readingSearchOpen); $("btnSearchToggle").classList.toggle("hidden", activeTab !== "reading");
   render();
 }));
 $("searchInput").addEventListener("input", e => { searchQuery = e.target.value; render(); });
-$("btnSync").addEventListener("click", syncAll);
+$("btnSync").addEventListener("click", syncAll); $("btnSearchToggle").addEventListener("click", () => { readingSearchOpen = !readingSearchOpen; $("filterBar").classList.toggle("hidden", !readingSearchOpen); });
 $("btnQuickAdd").addEventListener("click", openQuickAdd);
 $("btnSettings").addEventListener("click", openSetup);
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
