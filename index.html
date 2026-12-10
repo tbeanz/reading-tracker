@@ -1,46 +1,70 @@
+<!-- Part 1 of 1 -->
 <!DOCTYPE html>
 <html lang="en" data-app="read">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>Reading Tracker</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#18122b">
+  <title>ReadTrack</title>
   <link rel="manifest" href="manifest.json">
-  <link rel="stylesheet" href="style.css?v=6">
+  <link rel="stylesheet" href="style.css?v=7">
 </head>
-<body>
+<body onclick="closeAllMenus(event)">
   <header class="topbar">
     <div class="brand">
-      <strong id="appTitle">ReadTrack</strong>
+      <strong>Read<span>Track</span></strong>
       <span id="syncBadge" class="badge">Offline</span>
     </div>
     <div class="top-actions">
-      <button id="btnSearchToggle" class="btn-sm" title="Search">&#128269;</button><button id="btnSync" class="btn-sm" title="Sync Now">Sync</button>
-      <button id="btnQuickAdd" class="btn-sm primary">+ Add</button>
-      <button id="btnSettings" class="btn-sm">Setup</button>
+      <button id="btnSearchToggle" class="icon-btn" title="Search">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" stroke-width="2.4">
+          <circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>
+        </svg>
+      </button>
+      <button id="btnFilterToggle" class="icon-btn" title="Filter">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" stroke-width="2.4">
+          <path d="M4 6h16M7 12h10M10 18h4"/>
+        </svg>
+      </button>
+      <button id="btnMenuToggle" class="icon-btn" title="Menu">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" stroke-width="2.4">
+          <path d="M4 7h16M4 12h16M4 17h16"/>
+        </svg>
+      </button>
     </div>
   </header>
 
-  <section class="controls" id="filterBar">
-    <input type="search" id="searchInput" placeholder="Search title, author, ship, tags...">
-    <div class="chip-row" id="chipRow"></div>
+  <div id="navDrawer" class="nav-drawer hidden">
+    <button onclick="openMenuTab('stats')">Stats</button>
+    <button onclick="openMenuTab('down')">Down Tab</button>
+    <button onclick="closeDrawer();openQuickAdd()">+ Add New</button>
+    <button onclick="closeDrawer();syncAll()">Sync Now</button>
+    <button id="btnProfileSwitch" onclick="closeDrawer();toggleProfile()">Profile: Taylor</button>
+    <button onclick="closeDrawer();openSetup()">Setup</button>
+  </div>
+
+  <section id="filterBar" class="controls hidden">
+    <input id="searchInput" type="search" placeholder="Search title, author, ship, tags...">
+    <div id="chipRow" class="chip-row"></div>
   </section>
 
   <main id="mainView" class="container"></main>
 
   <nav class="tabbar">
     <button class="tab active" data-tab="reading">Reading</button>
-    <button class="tab" data-tab="fics">Fics</button>
+    <button class="tab" data-tab="tbr">TBR</button>
+    <button class="tab" data-tab="wip">WIP</button>
+    <button class="tab" data-tab="rtd">RTD</button>
     <button class="tab" data-tab="books">Books</button>
-    <button class="tab" data-tab="down">Down</button>
-    <button class="tab" data-tab="stats">Stats</button>
   </nav>
 
   <div id="modalBackdrop" class="modal-backdrop hidden">
-    <div class="modal-card" id="modalContent"></div>
+    <div id="modalContent" class="modal-card"></div>
   </div>
 
-  <script src="app.js?v=6"></script>
+  <script src="app.js?v=7"></script>
 </body>
 </html>

@@ -3,7 +3,7 @@
   "short_name": "ReadTrack",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#191514",
-  "theme_color": "#b67162",
+  "background_color": "#18122b",
+  "theme_color": "#18122b",
   "icons": []
 }
