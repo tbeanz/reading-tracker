@@ -1,14 +1,19 @@
-// Part 1 of 1
-const CACHE = "readtrack-v7";
+const CACHE = "readtrack-v9";
 const ASSETS = [
   "./",
   "./index.html",
-  "./style.css?v=7",
-  "./app.js?v=7",
+  "./style.css?v=9",
+  "./app.js?v=9",
   "./manifest.json",
-  "./banners/dw.jpg",
-  "./banners/Purgatory%20Sign%20Wynonna%20Earp.jpg",
-  "./banners/stranger_things.jpg"
+  "./chapters.json?v=9",
+  "./banners/black_mirror.jpg",
+  "./banners/books.jpg",
+  "./banners/dimension_20.jpg",
+  "./banners/doctor_who.jpg",
+  "./banners/sense8.jpg",
+  "./banners/skins.jpg",
+  "./banners/stranger_things.jpg",
+  "./banners/wynonna_earp.jpg"
 ];
 self.addEventListener("install", e => {
   self.skipWaiting();
@@ -20,6 +25,6 @@ self.addEventListener("activate", e => {
   ).then(() => self.clients.claim()));
 });
 self.addEventListener("fetch", e => {
-  if (e.request.method !== "GET" || e.request.url.includes("https://google.com")) return;
+  if (e.request.method !== "GET" || e.request.url.includes("google.com")) return;
   e.respondWith(caches.match(e.request).then(r => r || fetch(e.request)));
 });
