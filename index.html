@@ -7,13 +7,11 @@
   <meta name="theme-color" content="#18122b">
   <title>ReadTrack</title>
   <link rel="manifest" href="manifest.json">
-  <link rel="stylesheet" href="style.css?v=9">
+  <link rel="stylesheet" href="style.css?v=10">
 </head>
 <body onclick="closeAllMenus(event)">
   <header class="topbar">
-    <div class="brand">
-      <span id="syncBadge" class="badge">Offline</span>
-    </div>
+    <div class="brand"><button id="btnProfilePill" class="badge tap" onclick="toggleProfile()">tbeanz</button><button id="syncBadge" class="badge tap" onclick="syncAll()">Offline</button></div>
     <div class="top-actions">
       <button id="btnSearchToggle" class="icon-btn" title="Search">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none"
@@ -70,6 +68,6 @@
     <div id="modalContent" class="modal-card"></div>
   </div>
 
-  <script src="app.js?v=9"></script>
+  <script src="app.js?v=10"></script>
 </body>
 </html>

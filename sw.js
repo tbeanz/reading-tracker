@@ -1,11 +1,11 @@
-const CACHE = "readtrack-v9";
+const CACHE = "readtrack-v10";
 const ASSETS = [
   "./",
   "./index.html",
-  "./style.css?v=9",
-  "./app.js?v=9",
+  "./style.css?v=10",
+  "./app.js?v=10",
   "./manifest.json",
-  "./chapters.json?v=9",
+  "./chapters.json?v=10",
   "./banners/black_mirror.jpg",
   "./banners/books.jpg",
   "./banners/dimension_20.jpg",
@@ -25,6 +25,6 @@ self.addEventListener("activate", e => {
   ).then(() => self.clients.claim()));
 });
 self.addEventListener("fetch", e => {
-  if (e.request.method !== "GET" || e.request.url.includes("google.com")) return;
+  if (e.request.method !== "GET" || e.request.url.includes("google")) return;
   e.respondWith(caches.match(e.request).then(r => r || fetch(e.request)));
 });
