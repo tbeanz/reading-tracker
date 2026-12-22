@@ -11,8 +11,8 @@ body {
 }
 .hidden { display: none !important; }
 .topbar {
-  position: sticky; top: 0; z-index: 30; background: #18122b;
-  padding: calc(6px + env(safe-area-inset-top)) 12px 6px;
+  position: sticky; top: 0; z-index: 50; background: #18122b;
+  padding: calc(10px + env(safe-area-inset-top)) 12px 8px;
   display: flex; align-items: center; justify-content: space-between;
   border-bottom: 1px solid rgba(255,255,255,0.08);
 }
@@ -75,16 +75,16 @@ body {
   border-right: 22px solid transparent; pointer-events: none;
 }
 .banner-wrap {
-  position: relative; height: 88px; overflow: hidden;
+  position: relative; height: 98px; overflow: hidden;
   border-radius: 13px 13px 0 0; background: #261d45;
 }
 .banner-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .banner-wrap::after {
   content: ""; position: absolute; inset: 0;
-  background: linear-gradient(180deg, rgba(16,12,30,0.08), rgba(16,12,30,0.34));
+  background: linear-gradient(180deg, rgba(24,18,43,0) 42%, rgba(24,18,43,0.52) 100%); pointer-events: none;
 }
 .banner-actions {
-  position: absolute; top: 76px; right: 8px; z-index: 15;
+  position: absolute; top: 86px; right: 8px; z-index: 15;
   display: flex; gap: 4px; align-items: center;
 }
 .btn-pill {
@@ -175,12 +175,12 @@ body {
 }
 .modal-card.auto-h { height: auto; max-height: 82dvh; }
 .d-banner {
-  position: relative; height: 88px; flex-shrink: 0; background: #261d45;
+  position: relative; height: 112px; flex-shrink: 0; background: #261d45;
   border-radius: 16px 16px 0 0; overflow: hidden;
 }
 .d-banner img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .d-banner-actions {
-  position: absolute; top: 76px; right: 10px; z-index: 25;
+  position: absolute; top: 100px; right: 10px; z-index: 25;
   display: flex; gap: 4px; align-items: center;
 }
 .d-title-box {
@@ -250,3 +250,6 @@ body {
 .rtd-row3 { padding-right: 34px; }
 .form-box select, .controls select { appearance: none; -webkit-appearance: none; background-color: #2b224a; color: #fff; border: 1px solid rgba(255,255,255,0.2); padding-right: 28px; background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://w3.org' width='12' height='12' fill='%23c7baf5' viewBox='0 0 16 16'><path d='M4 6l4 4 4-4'/></svg>"); background-repeat: no-repeat; background-position: right 10px center; }
 .form-box select { background-color: #322756; color: #fff; }
+
+.d-banner::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(24,18,43,0) 45%, rgba(24,18,43,0.55) 100%); pointer-events: none; }
+.pill.g-green, .pill.g-yellow, .pill.g-red { min-width: 24px; text-align: center; }

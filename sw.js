@@ -1,30 +1,16 @@
-const CACHE = "readtrack-v11";
-const ASSETS = [
-  "./",
-  "./index.html",
-  "./style.css?v=11",
-  "./app.js?v=11",
-  "./manifest.json",
-  "./chapters.json?v=11",
-  "./banners/black_mirror.jpg",
-  "./banners/books.jpg",
-  "./banners/dimension_20.jpg",
-  "./banners/doctor_who.jpg",
-  "./banners/sense8.jpg",
-  "./banners/skins.jpg",
-  "./banners/stranger_things.jpg",
-  "./banners/wynonna_earp.jpg"
-];
+const CACHE = "readtrack-v12";
+const ASSETS = ["./", "./index.html", "./style.css?v=12", "./app.js?v=12", "./manifest.json"];
 self.addEventListener("install", e => {
   self.skipWaiting();
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)));
 });
 self.addEventListener("activate", e => {
-  e.waitUntil(caches.keys().then(ks =>
-    Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))
-  ).then(() => self.clients.claim()));
+  e.waitUntil(
+    caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );
 });
 self.addEventListener("fetch", e => {
-  if (e.request.method !== "GET" || e.request.url.includes("google")) return;
-  e.respondWith(caches.match(e.request).then(r => r || fetch(e.request)));
+  if (e.request.method !== "GET" || e.request.url.includes("google") || e.request.url.includes("chapters.json")) return;
+  e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
 });
