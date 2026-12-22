@@ -1,17 +1,17 @@
 :root, [data-app="read"] {
-  --bg: #18122b; --surface: #251d40; --card: #f6f4fb; --text: #1c1630;
-  --muted: #5a5275; --accent: #e06d9a; --accent-soft: #fce8f1;
-  --purple: #6b4ce6; --purple-soft: #ebe5ff; --border: #dfd9f0;
+  --bg: #160b28; --surface: #261447; --card: #f7f4ff; --text: #1c1630;
+  --muted: #5a5275; --accent: #ff2a85; --accent-soft: #ffe4f1;
+  --purple: #8b5cf6; --purple-soft: #ede9fe; --border: #dfd9f0;
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  background: var(--bg); color: #fff;
+  background: var(--bg); color: #f8f5ff;
   padding-bottom: calc(48px + env(safe-area-inset-bottom));
 }
 .hidden { display: none !important; }
 .topbar {
-  position: sticky; top: 0; z-index: 50; background: #18122b;
+  position: sticky; top: 0; z-index: 50; background: var(--bg);
   padding: calc(10px + env(safe-area-inset-top)) 12px 8px;
   display: flex; align-items: center; justify-content: space-between;
   border-bottom: 1px solid rgba(255,255,255,0.08);
@@ -154,7 +154,7 @@ body {
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 34%; flex-shrink: 0;
 }
 .tabbar {
-  position: fixed; bottom: 0; left: 0; right: 0; z-index: 30; background: #18122b;
+  position: fixed; bottom: 0; left: 0; right: 0; z-index: 30; background: var(--bg);
   border-top: 1px solid rgba(255,255,255,0.12); display: grid; grid-template-columns: repeat(5, 1fr);
   padding: 4px 6px calc(3px + env(safe-area-inset-bottom));
 }
@@ -252,4 +252,7 @@ body {
 .form-box select { background-color: #322756; color: #fff; }
 
 .d-banner::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(24,18,43,0) 45%, rgba(24,18,43,0.55) 100%); pointer-events: none; }
+.pill.g-green, .pill.g-yellow, .pill.g-red { min-width: 24px; text-align: center; }
+
+.d-banner::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(255,255,255,0) 45%, rgba(255,255,255,0.95) 100%); pointer-events: none; }
 .pill.g-green, .pill.g-yellow, .pill.g-red { min-width: 24px; text-align: center; }
