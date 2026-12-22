@@ -1,11 +1,11 @@
-const CACHE = "readtrack-v10";
+const CACHE = "readtrack-v11";
 const ASSETS = [
   "./",
   "./index.html",
-  "./style.css?v=10",
-  "./app.js?v=10",
+  "./style.css?v=11",
+  "./app.js?v=11",
   "./manifest.json",
-  "./chapters.json?v=10",
+  "./chapters.json?v=11",
   "./banners/black_mirror.jpg",
   "./banners/books.jpg",
   "./banners/dimension_20.jpg",

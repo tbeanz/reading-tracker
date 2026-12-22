@@ -2,60 +2,39 @@
 <html lang="en" data-app="read">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport"
-    content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#18122b">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>ReadTrack</title>
-  <link rel="manifest" href="manifest.json">
-  <link rel="stylesheet" href="style.css?v=10">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./style.css?v=11">
 </head>
 <body onclick="closeAllMenus(event)">
   <header class="topbar">
-    <div class="brand"><button id="btnProfilePill" class="badge tap" onclick="toggleProfile()">tbeanz</button><button id="syncBadge" class="badge tap" onclick="syncAll()">Offline</button></div>
+    <div class="brand">
+      <button id="btnProfilePill" class="badge tap" onclick="toggleProfile()">tbeanz</button>
+      <button id="syncBadge" class="badge tap" onclick="syncAll()">Offline</button>
+    </div>
     <div class="top-actions">
-      <button id="btnSearchToggle" class="icon-btn" title="Search">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none"
-          stroke="currentColor" stroke-width="2.4">
-          <circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>
-        </svg>
-      </button>
-      <button id="btnFilterToggle" class="icon-btn" title="Sort & Filter">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none"
-          stroke="currentColor" stroke-width="2.4">
-          <path d="M4 6h16M7 12h10M10 18h4"/>
-        </svg>
-      </button>
-      <button id="btnMenuToggle" class="icon-btn" title="Menu">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
-          stroke="currentColor" stroke-width="2.4">
-          <path d="M4 7h16M4 12h16M4 17h16"/>
-        </svg>
-      </button>
+      <button id="btnSearchToggle" class="icon-btn" aria-label="Search">&#128269;</button>
+      <button id="btnFilterToggle" class="icon-btn" aria-label="Filter">&#9661;</button>
+      <button id="btnMenuToggle" class="icon-btn" aria-label="Menu">&#8801;</button>
     </div>
   </header>
-
-  <div id="navDrawer" class="nav-drawer hidden">
-    <button onclick="openMenuTab('onhold')">On Hold</button>
+  <nav id="navDrawer" class="nav-drawer hidden">
+    <button onclick="openMenuTab('down')">Links</button>
+    <button onclick="openMenuTab('onhold')">Holds</button>
     <button onclick="openMenuTab('stats')">Stats</button>
-    <button onclick="openMenuTab('down')">Down Tab</button>
-    <button onclick="closeDrawer();openQuickAdd()">+ Add New</button>
-    <button onclick="closeDrawer();syncAll()">Sync Now</button>
-    <button id="btnProfileSwitch"
-      onclick="closeDrawer();toggleProfile()">Profile: Taylor</button>
-    <button onclick="closeDrawer();openSetup()">Setup</button>
-  </div>
-
+    <button onclick="openSetup()">Setup</button>
+  </nav>
   <section id="searchBar" class="controls hidden">
-    <input id="searchInput" type="search"
-      placeholder="Search title, author, ship, tags (incl. On Hold)...">
+    <input id="searchInput" type="search" placeholder="Search title, author, ship, tags (incl. On Hold)...">
   </section>
-
   <section id="filterBar" class="controls hidden">
     <div id="sortFilterBox"></div>
   </section>
-
   <main id="mainView" class="container"></main>
-
   <nav class="tabbar">
     <button class="tab active" data-tab="reading">Reading</button>
     <button class="tab" data-tab="tbr">TBR</button>
@@ -63,11 +42,9 @@
     <button class="tab" data-tab="rtd">RTD</button>
     <button class="tab" data-tab="books">Books</button>
   </nav>
-
   <div id="modalBackdrop" class="modal-backdrop hidden">
     <div id="modalContent" class="modal-card"></div>
   </div>
-
-  <script src="app.js?v=10"></script>
+  <script src="./app.js?v=11"></script>
 </body>
 </html>
