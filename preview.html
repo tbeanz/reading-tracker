@@ -2,85 +2,92 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>ReadTrack Modular Sandbox</title>
+<title>ReadTrack Full Matrix Preview</title>
 <style>
 :root{--bg:#160b28;--surf:#261447;--card:#fff;--txt:#1c1630;--mut:#5a5275;--acc:#ff2a85;--pur:#8b5cf6;--lav:#ede8ff;--bdr:#e4ddf7}
 *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,sans-serif}
 body{background:var(--bg);color:#fff;padding:8px 10px 24px;font-size:12px}
-.ctrl{background:var(--surf);border:1px solid #3c236b;border-radius:14px;padding:7px 8px;max-width:382px;margin:0 auto 10px;display:flex;flex-direction:column;gap:5px}
-.crow{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
-.clbl{font-size:9.5px;font-weight:800;text-transform:uppercase;color:#c4b5fd;width:48px}
-.cbtn{border:1px solid #4c2e85;background:#1b0e33;color:#e9d5ff;padding:3px 7px;border-radius:99px;font-size:10px;font-weight:700;cursor:pointer}
+.ctrl{background:var(--surf);border:1px solid #3c236b;border-radius:14px;padding:7px 8px;max-width:382px;margin:0 auto 10px;display:flex;flex-direction:column;gap:4px}
+.crow{display:flex;gap:3px;align-items:center}
+.clbl{font-size:9.5px;font-weight:800;text-transform:uppercase;color:#c4b5fd;width:48px;flex-shrink:0}
+.cbtn{flex:1;border:1px solid #4c2e85;background:#1b0e33;color:#e9d5ff;padding:3px 2px;border-radius:99px;font-size:9.5px;font-weight:700;cursor:pointer;text-align:center}
 .cbtn.on{background:var(--acc);border-color:var(--acc);color:#fff}
-.modal{background:var(--card);color:var(--txt);border-radius:18px;border:1.5px solid var(--pur);width:100%;max-width:382px;max-height:82vh;margin:0 auto;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 12px 32px rgba(0,0,0,.65)}
+.modal{background:var(--card);color:var(--txt);border-radius:18px;border:1.5px solid var(--pur);width:100%;max-width:382px;max-height:84vh;margin:0 auto;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 12px 32px rgba(0,0,0,.65);position:relative}
 .ban{position:relative;height:112px;flex-shrink:0}
 .ban img{width:100%;height:100%;object-fit:cover;object-position:center 52%;display:block}
 .ban::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 72%,rgba(255,255,255,.72) 100%);pointer-events:none}
-.acts{position:absolute;top:98px;right:10px;display:flex;gap:5px;z-index:3}
-.acts.top{top:8px}.ibtn{width:25px;height:25px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:#1e1433;color:#fff;font-size:11.5px;font-weight:800;display:grid;place-items:center}
-.ibtn.pk{background:var(--acc);border-color:var(--acc)}
+.acts{position:absolute;top:98px;right:10px;display:flex;gap:5px;z-index:4}
+.acts.top{top:8px}.acts.glass{top:8px;background:rgba(22,11,40,.85);padding:3px 6px;border-radius:99px;border:1px solid rgba(255,255,255,.2);gap:4px}
+.ibtn{width:25px;height:25px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:#1e1433;color:#fff;font-size:11px;font-weight:800;display:grid;place-items:center;cursor:pointer}
+.acts.glass .ibtn{width:22px;height:22px;border:none;background:transparent}.ibtn.pk{background:var(--acc);border-color:var(--acc)}.acts.glass .ibtn.pk{color:#ff5ca8;background:transparent}
+.menu{position:absolute;top:38px;right:10px;background:#1e1433;color:#fff;border:1px solid var(--pur);border-radius:11px;padding:4px;z-index:10;min-width:138px;box-shadow:0 8px 20px rgba(0,0,0,.4)}
+.mitem{padding:6px 9px;font-size:11px;font-weight:600;border-radius:7px;cursor:pointer}.mitem:hover{background:#2d1d4d}
 .tbox{position:relative;z-index:2;margin:-18px 0 0 10px;width:fit-content;max-width:calc(100% - 88px);background:#fff;border:1px solid var(--bdr);border-radius:11px;padding:5px 9px;box-shadow:0 2px 8px rgba(0,0,0,.1)}
-.ttl{font-weight:800;font-size:13.5px;line-height:1.2}.sub{font-size:10.5px;color:var(--mut);margin-top:1px}
 .body{padding:6px 10px 9px;display:flex;flex-direction:column;gap:5px;overflow-y:auto}
 .prow{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
 .pill{background:var(--lav);color:var(--txt);padding:2.5px 7px;border-radius:99px;font-size:10.5px;font-weight:600;white-space:nowrap}
 .pill.pur{background:#ede9fe;color:#6d28d9}.pill.g{background:#fef08a;color:#854d0e}.pill.c{background:#bbf7d0;color:#166534}.pill.acc{color:var(--pur);font-weight:700}
-.dot{margin-left:auto;background:#1e1433;color:#fff;padding:2px 7px;border-radius:99px;font-weight:800;font-size:10.5px}
-.m3b{font-size:10.5px;font-weight:700;color:var(--mut);display:flex;gap:6px;align-items:center}
-.m3c{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#f7f4ff;border:1px solid var(--bdr);border-radius:10px;padding:4px 7px;font-size:10.5px}
-.tabs{display:flex;align-items:center;gap:3px}
-.tbtn{border:none;background:transparent;color:var(--mut);font-size:10px;font-weight:700;padding:4px 6px;border-radius:99px;cursor:pointer;white-space:nowrap}
-.tabs.t4a{background:var(--lav);padding:3px;border-radius:99px;justify-content:space-between}
-.tabs.t4a .tbtn.on{background:var(--pur);color:#fff}
-.tabs.t4b{border-bottom:1.5px solid var(--bdr);justify-content:space-between}
-.tabs.t4b .tbtn{border-radius:0;padding:4px 3px;border-bottom:2px solid transparent;margin-bottom:-1.5px}
-.tabs.t4b .tbtn.on{color:var(--pur);border-bottom-color:var(--acc)}
-.tabs.t4c{border-bottom:1.5px solid var(--bdr);gap:2px}
-.tabs.t4c .tbtn{border-radius:7px 7px 0 0;padding:4px 6px;border:1px solid transparent;border-bottom:none}
-.tabs.t4c .tbtn.on{background:var(--lav);color:var(--pur);border-color:var(--bdr);border-top:2px solid var(--pur)}
-.tabs.t4d{background:var(--lav);padding:3px;border-radius:99px;justify-content:space-around}
-.tabs.t4d .tbtn.on{background:var(--pur);color:#fff}
-.pane{font-size:12px;line-height:1.42}
-.tabs.t4c+.pane{background:var(--lav);padding:7px;border-radius:0 8px 8px 8px}
-.ft{display:flex;justify-content:space-between;align-items:center;gap:5px;padding-top:3px;border-top:1px solid var(--bdr)}
+.pill.out{background:#fff;border:1px solid #d8ccf8;color:var(--mut)}.pill.dk{background:#1e1433;color:#fff}
+.dot{margin-left:auto;background:#1e1433;color:#fff;padding:2px 7px;border-radius:99px;font-weight:800;font-size:10.5px;cursor:pointer}
+.m1{font-size:10.5px;font-weight:700;color:var(--mut);display:flex;gap:5px;align-items:center}
+.m2{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#f7f4ff;border:1px solid var(--bdr);border-radius:10px;padding:4px 7px;font-size:10.5px}
+.m3{display:grid;grid-template-columns:repeat(3,1fr);background:#f7f4ff;border:1px solid var(--bdr);border-radius:10px;padding:4px;text-align:center}
+.tabs{display:flex;align-items:center;gap:3px;flex-wrap:wrap}
+.tbtn{border:none;background:var(--lav);color:var(--mut);font-size:10px;font-weight:700;padding:4px 7px;border-radius:99px;cursor:pointer;position:relative}
+.tbtn.on{background:var(--pur);color:#fff}
+.tabs.t1{background:var(--lav);padding:3px;border-radius:99px;justify-content:space-between;flex-wrap:nowrap}
+.tabs.t1 .tbtn{background:transparent;padding:3.5px 6px}.tabs.t1 .tbtn.on{background:var(--pur);color:#fff}
+.tabs.t2,.tabs.t3{background:transparent;border-bottom:1.5px solid var(--bdr);border-radius:0;justify-content:space-between;flex-wrap:nowrap}
+.tabs.t2 .tbtn,.tabs.t3 .tbtn{background:transparent;border-radius:0;padding:4px 2px;border-bottom:2px solid transparent;margin-bottom:-1.5px}
+.tabs.t2 .tbtn.on,.tabs.t3 .tbtn.on{color:var(--pur);border-bottom-color:var(--acc)}
+.tabs.t4{gap:5px}.bdg{position:absolute;top:-4px;right:-3px;background:var(--acc);color:#fff;font-size:8.5px;padding:0 4px;border-radius:99px}
+.addb{background:var(--acc);color:#fff;border:none;padding:4px 9px;border-radius:99px;font-size:10.5px;font-weight:700;margin-bottom:5px;display:inline-block}
+.f1{font-size:10.5px;font-weight:700;color:var(--pur);border-top:1px solid var(--bdr);padding-top:4px}
+.f2{background:#f7f4ff;border:1px solid var(--bdr);border-radius:9px;padding:4px 8px;font-size:10.5px;font-weight:700;color:var(--pur);display:flex;justify-content:space-between}
 .cls{background:#1e1433;color:#fff;border:none;padding:4.5px 11px;border-radius:99px;font-size:10.5px;font-weight:700}
 </style></head><body>
 <div class="ctrl" id="ctrl"></div>
 <div id="m" class="modal"></div>
 <script>
-let S={z2:'2A',z3:'3A',z4:'4A',z5:'5A',t:0};
-const Z={z2:['2A','2B','2C'],z3:['3A','3B','3C'],z4:['4A','4B','4C','4D'],z5:['5A','5B','5C']};
-const ZN={z2:'Actions',z3:'Meta',z4:'Tabs',z5:'Footer'};
+let S={b:'Def',m:'Def',t:'Def',f:'Def',tab:0,menu:false,fav:true};
+const OPTS={b:['Def','B1','B2','B3','B4'],m:['Def','M1','M2','M3','M4'],t:['Def','T1','T2','T3','T4'],f:['Def','F1','F2','F3','F4']};
+const LBL={b:'Btns',m:'Meta',t:'Tabs',f:'Tags'};
 const PANES=[
   `It's 1998, and in her senior year, Nancy Wheeler is finally the editor of her college paper. Unfortunately, almost the whole staff graduated the year before, and she's been able to fill every spot except one... Title taken from Only In Dreams by Weezer.`,
   `<b>Ch 1:</b> Late Night Layouts (4.2k • 01-13-26)<br><b>Ch 2:</b> Coffee &amp; Darkrooms (4.6k • 01-16-26)<br><b>Ch 3:</b> Vinyl on the Floor (4.4k • 01-20-26)`,
   `“You don't edit a paper by waiting for someone else to write the headline, Wheeler.”`,
-  `Love the 90s college newspaper pacing and Robin/Nancy banter in Ch 2.`,
+  `<i style="color:var(--mut)">No personal notes logged yet.</i>`,
   `<b>01-13-26 → Present</b> • Reading • Ch 14/24 (63.2k)`
 ];
-function drawCtrl(){
-  document.getElementById('ctrl').innerHTML=Object.keys(Z).map(k=>`<div class="crow"><span class="clbl">${ZN[k]}</span>${Z[k].map(v=>`<button class="cbtn ${S[k]===v?'on':''}" onclick="S.${k}='${v}';draw()">${v}</button>`).join('')}</div>`).join('');
-}
 function draw(){
-  drawCtrl();
-  const topActs=S.z2==='2B'?`<div class="acts top"><div class="ibtn">+</div><div class="ibtn pk">♥</div><div class="ibtn">⋯</div>${S.z5==='5C'?'<div class="ibtn">✕</div>':''}</div>`:
-    `<div class="acts"><div class="ibtn">+</div><div class="ibtn pk">♥</div></div>${S.z5==='5C'?'<div class="acts top"><div class="ibtn">✕</div></div>':''}`;
-  const dot2A=S.z2==='2A'?'<span class="dot">⋯</span>':'';
+  document.getElementById('ctrl').innerHTML=Object.keys(OPTS).map(k=>`<div class="crow"><span class="clbl">${LBL[k]}</span>${OPTS[k].map(v=>`<button class="cbtn ${S[k]===v?'on':''}" onclick="S.${k}='${v}';S.menu=false;draw()">${v}</button>`).join('')}</div>`).join('');
+  let banActs='',dot='';
+  if(S.b==='Def'){banActs=`<div class="acts"><div class="ibtn">+</div><div class="ibtn ${S.fav?'pk':''}" onclick="S.fav=!S.fav;draw()">♥</div></div>`;dot=`<span class="dot" onclick="S.menu=!S.menu;draw()">⋯</span>`;}
+  else if(S.b==='B1') banActs=`<div class="acts top"><div class="ibtn" onclick="S.menu=!S.menu;draw()">⋯</div><div class="ibtn">✕</div></div>`;
+  else if(S.b==='B2') banActs=`<div class="acts top"><div class="ibtn ${S.fav?'pk':''}" onclick="S.fav=!S.fav;draw()">♥</div><div class="ibtn" onclick="S.menu=!S.menu;draw()">⋯</div><div class="ibtn">✕</div></div>`;
+  else if(S.b==='B3') banActs=`<div class="acts glass"><div class="ibtn ${S.fav?'pk':''}" onclick="S.fav=!S.fav;draw()">♥</div><div class="ibtn" onclick="S.menu=!S.menu;draw()">⋯</div><div class="ibtn">✕</div></div>`;
+  else banActs=`<div class="acts top"><div class="ibtn">✕</div></div><div class="acts"><div class="ibtn ${S.fav?'pk':''}" onclick="S.fav=!S.fav;draw()">♥</div><div class="ibtn" onclick="S.menu=!S.menu;draw()">⋯</div></div>`;
+  const menuHtml=S.menu?`<div class="menu">${S.b==='B1'?`<div class="mitem" onclick="S.fav=!S.fav;S.menu=false;draw()">${S.fav?'♥ Favorited':'♡ Favorite'}</div>`:''}<div class="mitem">✎ Edit Fic</div><div class="mitem">↗ Send to Char</div><div class="mitem">🌐 Open on AO3</div></div>`:'';
   let meta='';
-  if(S.z3==='3A') meta=`<div class="prow"><span class="pill">01-13-26</span><span class="pill pur">24ch • 108.4k • 769p</span><span class="pill">E</span><span class="pill">Ronance</span><span class="pill g">W</span><span class="pill c">C</span>${dot2A}</div>`;
-  else if(S.z3==='3B') meta=`<div class="m3b"><span>📅 01-13-26</span><span>•</span><span style="color:var(--pur)">24ch • 108.4k • 769p</span>${dot2A}</div><div class="prow"><span class="pill">E</span><span class="pill">Ronance</span><span class="pill g">W</span><span class="pill c">C</span></div>`;
-  else meta=`<div class="m3c"><div><b>01-13-26</b><br><span style="color:var(--pur);font-weight:700">24ch • 108.4k • 769p</span></div><div class="prow" style="justify-content:flex-end"><span class="pill">E</span><span class="pill">Ronance</span><span class="pill g">W</span><span class="pill c">C</span>${dot2A}</div></div>`;
-  const ls=S.z4==='4D'?['Summary','Chapters (24)','Activity (2)']:['Summary','Chapters 24','Quotes 1','Notes 0','Logs 1'];
-  if(S.t>=ls.length) S.t=0;
-  const tabs=`<div class="tabs t${S.z4.toLowerCase()}">${ls.map((x,i)=>`<button class="tbtn ${i===S.t?'on':''}" onclick="S.t=${i};draw()">${x}</button>`).join('')}</div>`;
-  const bodyTxt=(S.z4==='4D'&&S.t===2)?`<b>Quote:</b> ${PANES[2]}<br><b>Note:</b> ${PANES[3]}<br><b>Log:</b> ${PANES[4]}`:PANES[S.t];
-  const tags=`<div class="prow"><span class="pill acc">Tags (13)</span><span class="pill acc">Characters (10)</span><span class="pill acc">Relationships (1)</span></div>`;
-  const rActs=`<div style="display:flex;gap:4px;align-items:center">${S.z2==='2C'?'<span class="dot" style="margin:0">⋯</span>':''}${S.z5!=='5C'?'<button class="cls">Close</button>':''}</div>`;
-  let foot='';
-  if(S.z5==='5A') foot=`${tags}<div style="display:flex;justify-content:flex-end">${rActs}</div>`;
-  else if(S.z5==='5B') foot=`<div class="ft"><span style="font-size:10px;font-weight:700;color:var(--pur)">Tags 13 • Chars 10 • Rels 1</span>${rActs}</div>`;
-  else foot=`${tags}${S.z2==='2C'?'<div style="display:flex;justify-content:flex-end">'+rActs+'</div>':''}`;
-  document.getElementById('m').innerHTML=`<div class="ban"><img src="./banners/stranger_things.jpg">${topActs}</div><div class="tbox"><div class="ttl">She's in the Air</div><div class="sub">upsidedownmeg • Stranger Things (TV 2016)</div></div><div class="body">${meta}${tabs}<div class="pane">${bodyTxt}</div>${foot}</div>`;
+  if(S.m==='Def') meta=`<div class="prow"><span class="pill">01-13-26</span><span class="pill pur">24ch • 108.4k • 769p</span><span class="pill">E</span><span class="pill">Ronance</span><span class="pill g">W</span><span class="pill c">C</span>${dot}</div>`;
+  else if(S.m==='M1') meta=`<div class="m1"><span>01-13-26</span><span>•</span><span style="color:var(--pur)">24ch • 108.4k • 769p</span>${dot}</div><div class="prow"><span class="pill">E</span><span class="pill">Ronance</span><span class="pill g">W</span><span class="pill c">C</span></div>`;
+  else if(S.m==='M2') meta=`<div class="m2"><div><b>01-13-26</b><br><span style="color:var(--pur);font-weight:700">24ch • 108.4k • 769p</span></div><div class="prow" style="justify-content:flex-end"><span class="pill">E</span><span class="pill">Ronance</span><span class="pill g">W</span><span class="pill c">C</span>${dot}</div></div>`;
+  else if(S.m==='M3') meta=`<div class="m3"><div><b style="color:var(--pur)">24</b><div style="font-size:9.5px;color:var(--mut)">Chapters</div></div><div><b style="color:var(--pur)">108.4k</b><div style="font-size:9.5px;color:var(--mut)">Words</div></div><div><b style="color:var(--pur)">769</b><div style="font-size:9.5px;color:var(--mut)">Pages</div></div></div><div class="prow"><span class="pill">01-13-26</span><span class="pill">E</span><span class="pill">Ronance</span><span class="pill g">W</span><span class="pill c">C</span>${dot}</div>`;
+  else meta=`<div class="prow"><span class="pill out">01-13-26</span><span class="pill pur">24ch • 108.4k • 769p</span><span class="pill dk">E</span><span class="pill">Ronance</span><span class="pill g">W</span><span class="pill c">C</span>${dot}</div>`;
+  const tNames=S.t==='Def'?['Summary','Chapters (24)','Quotes (1)','Notes (0)','Logs (1)']:S.t==='T3'?['Summary','Chapters · 24','Quotes · 1','Notes','Logs · 1']:S.t==='T4'?['Summary','Chapters','Quotes','Notes','Logs']:['Summary','Chapters 24','Quotes 1','Notes 0','Logs 1'];
+  const bdgs=['','24','1','','1'];
+  const tCls=S.t==='Def'?'tabs':'tabs '+S.t.toLowerCase();
+  const tabs=`<div class="${tCls}">${tNames.map((x,i)=>`<button class="tbtn ${i===S.tab?'on':''}" onclick="S.tab=${i};draw()">${x}${S.t==='T4'&&bdgs[i]?`<span class="bdg">${bdgs[i]}</span>`:''}</button>`).join('')}</div>`;
+  const addLbl=['','','+ Add Quote','+ Add Note','+ Add Log'][S.tab];
+  const inAdd=(S.b!=='Def'&&addLbl)?`<div><button class="addb">${addLbl}</button></div>`:'';
+  let tags='';
+  if(S.f==='Def'||S.f==='F4') tags=`<div class="prow"><span class="pill acc">Tags (13)</span><span class="pill acc">Characters (10)</span><span class="pill acc">Relationships (1)</span></div>`;
+  else if(S.f==='F1') tags=`<div class="f1">Tags 13 &nbsp;•&nbsp; Characters 10 &nbsp;•&nbsp; Relationships 1</div>`;
+  else if(S.f==='F2') tags=`<div class="f2"><span>Tags (13) • Characters (10) • Relationships (1)</span><span>▾</span></div>`;
+  else tags=`<div class="prow"><span class="pill out" style="color:var(--pur)"># Tags 13</span><span class="pill out" style="color:var(--pur)">@ Chars 10</span><span class="pill out" style="color:var(--pur)">♥ Rels 1</span></div>`;
+  const showTags=(S.tab===0||S.f==='F4')?tags:'';
+  const clsRow=S.b==='Def'?`<div style="display:flex;justify-content:flex-end"><button class="cls">Close</button></div>`:'';
+  document.getElementById('m').innerHTML=`<div class="ban"><img src="./banners/stranger_things.jpg">${banActs}${menuHtml}</div><div class="tbox"><div style="font-weight:800;font-size:13.5px;line-height:1.2">She's in the Air</div><div style="font-size:10.5px;color:var(--mut);margin-top:1px">upsidedownmeg • Stranger Things (TV 2016)</div></div><div class="body">${meta}${tabs}<div style="font-size:12px;line-height:1.42">${inAdd}${PANES[S.tab]}</div>${showTags}${clsRow}</div>`;
 }
 draw();
 </script></body></html>
