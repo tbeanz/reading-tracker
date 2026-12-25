@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>ReadTrack Compact Edge Preview</title>
+<title>ReadTrack Line & Depth Preview</title>
 <style>
 :root{--bg:#160b28;--surf:#261447;--card:#fff;--txt:#1c1630;--mut:#5a5275;--acc:#ff2a85;--pur:#8b5cf6;--lav:#ede8ff;--bdr:#dcd3f5}
 *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,sans-serif}
@@ -12,21 +12,21 @@ body{background:var(--bg);color:#fff;padding:8px 10px 24px;font-size:12px}
 .clbl{font-size:9px;font-weight:800;text-transform:uppercase;color:#c4b5fd;width:44px;flex-shrink:0}
 .cbtn{flex:1;border:1px solid #4c2e85;background:#1b0e33;color:#e9d5ff;padding:3.5px 2px;border-radius:99px;font-size:9.5px;font-weight:700;cursor:pointer;text-align:center}
 .cbtn.on{background:var(--acc);border-color:var(--acc);color:#fff}
-.modal{background:var(--card);color:var(--txt);border-radius:18px;border:1.5px solid var(--pur);width:100%;max-width:382px;height:360px;margin:0 auto;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 12px 32px rgba(0,0,0,.65);position:relative}
-.ban{position:relative;height:98px;flex-shrink:0;overflow:hidden}
+.modal{background:var(--card);color:var(--txt);border-radius:18px;border:1.5px solid var(--pur);width:100%;max-width:382px;height:385px;margin:0 auto;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 12px 32px rgba(0,0,0,.65);position:relative}
+.ban{position:relative;height:128px;flex-shrink:0;overflow:hidden;z-index:1}
 .ban img{width:100%;height:100%;object-fit:cover;display:block}
-.ban.g1::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 84%,rgba(255,255,255,.72) 100%);pointer-events:none}
-.ban.g2::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 80%,rgba(237,232,255,.82) 100%);pointer-events:none}
-.ban.g3::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 58% 46% at 28% 100%,rgba(255,255,255,.85) 0%,transparent 75%);pointer-events:none}
 .ban.l1{border-bottom:1.5px solid var(--pur)}
-.ban.l2::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:linear-gradient(90deg,var(--acc),var(--pur));pointer-events:none}
-.ban.l3{border-bottom:1px solid var(--pur)}.ban.l3::after{content:"";position:absolute;left:0;right:0;bottom:2px;height:1px;background:rgba(237,232,255,.85);pointer-events:none}
+.ban.l2::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3.5px;background:linear-gradient(90deg,var(--acc),var(--pur))}
+.ban.l3{box-shadow:0 4px 12px rgba(139,92,246,.42)}.ban.l3::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2.5px;background:linear-gradient(90deg,var(--acc),var(--pur))}
+.ban.l4{box-shadow:0 5px 14px rgba(22,11,40,.34)}
+.ban.l5{margin:6px 6px 0;height:122px;border-radius:12px;border:1.5px solid var(--pur);box-shadow:0 3px 10px rgba(22,11,40,.22)}
+.ban.l6{box-shadow:0 3px 10px rgba(22,11,40,.22)}.ban.l6::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4.5px;background:linear-gradient(180deg,var(--acc) 0 55%,var(--pur) 55% 100%)}
 .acts{position:absolute;top:2px;right:2px;display:flex;z-index:4}
 .tap{width:34px;height:34px;display:grid;place-items:center;cursor:pointer}
 .vis{width:20px;height:20px;border-radius:50%;background:rgba(22,11,40,.68);backdrop-filter:blur(4px);border:1px solid rgba(255,255,255,.22);color:#fff;font-size:10px;font-weight:800;display:grid;place-items:center}
 .menu{position:absolute;top:34px;right:8px;background:#1e1433;color:#fff;border:1px solid var(--pur);border-radius:11px;padding:4px;z-index:10;min-width:136px;box-shadow:0 8px 20px rgba(0,0,0,.4)}
 .mitem{padding:5px 8px;font-size:10.5px;font-weight:600;border-radius:7px;cursor:pointer}.mitem:hover{background:#2d1d4d}
-.tbox{position:relative;z-index:2;margin:-17px 0 0 10px;width:fit-content;max-width:calc(100% - 20px);background:#fff;border:1px solid var(--bdr);border-radius:10px;padding:4px 8px;box-shadow:0 2px 8px rgba(22,11,40,.16)}
+.tbox{position:relative;z-index:3;margin:-17px 0 0 10px;width:fit-content;max-width:calc(100% - 20px);background:#fff;border:1px solid var(--bdr);border-radius:10px;padding:4px 8px;box-shadow:0 3px 10px rgba(22,11,40,.18)}
 .body{flex:1;min-height:0;padding:5px 9px 8px;display:flex;flex-direction:column;gap:4px}
 .prow{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
 .pill{background:var(--lav);color:var(--txt);padding:2px 6.5px;border-radius:99px;font-size:10px;font-weight:600;white-space:nowrap}
@@ -40,8 +40,8 @@ body{background:var(--bg);color:#fff;padding:8px 10px 24px;font-size:12px}
 <div class="ctrl" id="ctrl"></div>
 <div id="m" class="modal"></div>
 <script>
-let S={b:'none',art:'dark',tab:0,menu:false,fav:true};
-const OPTS=[['none','None'],['g1','G1: Low'],['g2','G2: Lav'],['g3','G3: Halo'],['l1','L1: Pur'],['l2','L2: Grad'],['l3','L3: Dbl']];
+let S={b:'l3',art:'dark',tab:0,menu:false,fav:true};
+const OPTS=[['l1','L1: Crisp'],['l2','L2: Thick'],['l3','L3: Glow'],['l4','L4: Shad'],['l5','L5: Frame'],['l6','L6: Dbl']];
 const PANES=[
   `It's 1998, and in her senior year, Nancy Wheeler is finally the editor of her college paper. Unfortunately, almost the whole staff graduated the year before, and she's been able to fill every spot except one... Title taken from Only In Dreams by Weezer.`,
   `<b>Ch 1:</b> Late Night Layouts (4.2k • 01-13-26)<br><b>Ch 2:</b> Coffee &amp; Darkrooms (4.6k • 01-16-26)<br><b>Ch 3:</b> Vinyl on the Floor (4.4k • 01-20-26)<br><b>Ch 4:</b> Midnight Deadline (4.8k • 01-24-26)<br><b>Ch 5:</b> Static on the Dial (4.1k • 01-28-26)`,
@@ -50,9 +50,9 @@ const PANES=[
   `<b>01-13-26 → Present</b> • Reading • Ch 14/24 (63.2k)`
 ];
 function draw(){
-  document.getElementById('ctrl').innerHTML=`<div class="crow"><span class="clbl">Style</span>${OPTS.map(([k,l])=>`<button class="cbtn ${S.b===k?'on':''}" onclick="S.b='${k}';draw()">${l}</button>`).join('')}</div><div class="crow"><span class="clbl">Art</span><button class="cbtn ${S.art==='dark'?'on':''}" onclick="S.art='dark';draw()">Stranger Things (Dark)</button><button class="cbtn ${S.art==='light'?'on':''}" onclick="S.art='light';draw()">Skins (Bright Sky)</button></div>`;
+  document.getElementById('ctrl').innerHTML=`<div class="crow"><span class="clbl">Line</span>${OPTS.map(([k,l])=>`<button class="cbtn ${S.b===k?'on':''}" onclick="S.b='${k}';draw()">${l}</button>`).join('')}</div><div class="crow"><span class="clbl">Art</span><button class="cbtn ${S.art==='dark'?'on':''}" onclick="S.art='dark';draw()">Stranger Things (Bottom Fit)</button><button class="cbtn ${S.art==='light'?'on':''}" onclick="S.art='light';draw()">Skins (Sky + Feet)</button></div>`;
   const img=S.art==='dark'?'./banners/stranger_things.jpg':'./banners/skins.jpg';
-  const pos=S.art==='dark'?'center 52%':'center 22%';
+  const pos=S.art==='dark'?'center 100%':'center 22%';
   const menuHtml=S.menu?`<div class="menu"><div class="mitem" onclick="S.fav=!S.fav;S.menu=false;draw()">${S.fav?'♥ Favorited':'♡ Favorite'}</div><div class="mitem">✎ Edit Fic</div><div class="mitem">↗ Send to Char</div><div class="mitem">🌐 Open on AO3</div></div>`:'';
   const tabs=`<div class="tabs">${['Summary','Chapters 24','Quotes 1','Notes 0','Logs 1'].map((x,i)=>`<button class="tbtn ${i===S.tab?'on':''}" onclick="S.tab=${i};draw()">${x}</button>`).join('')}</div>`;
   let topPane='';
