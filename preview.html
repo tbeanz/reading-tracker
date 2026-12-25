@@ -2,21 +2,21 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>ReadTrack Full Matrix Preview</title>
+<title>ReadTrack Accurate Matrix</title>
 <style>
-:root{--bg:#160b28;--surf:#261447;--card:#fff;--txt:#1c1630;--mut:#5a5275;--acc:#ff2a85;--pur:#8b5cf6;--lav:#ede8ff;--bdr:#e4ddf7}
+:root{--bg:#160b28;--surf:#261447;--card:#fff;--txt:#1c1630;--mut:#5a5275;--acc:#ff2a85;--pur:#8b5cf6;--lav:#ede8ff;--bdr:#dcd3f5}
 *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,sans-serif}
 body{background:var(--bg);color:#fff;padding:8px 10px 24px;font-size:12px}
 .ctrl{background:var(--surf);border:1px solid #3c236b;border-radius:14px;padding:7px 8px;max-width:382px;margin:0 auto 10px;display:flex;flex-direction:column;gap:4px}
 .crow{display:flex;gap:3px;align-items:center}
-.clbl{font-size:9.5px;font-weight:800;text-transform:uppercase;color:#c4b5fd;width:48px;flex-shrink:0}
+.clbl{font-size:9.5px;font-weight:800;text-transform:uppercase;color:#c4b5fd;width:46px;flex-shrink:0}
 .cbtn{flex:1;border:1px solid #4c2e85;background:#1b0e33;color:#e9d5ff;padding:3px 2px;border-radius:99px;font-size:9.5px;font-weight:700;cursor:pointer;text-align:center}
 .cbtn.on{background:var(--acc);border-color:var(--acc);color:#fff}
 .modal{background:var(--card);color:var(--txt);border-radius:18px;border:1.5px solid var(--pur);width:100%;max-width:382px;max-height:84vh;margin:0 auto;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 12px 32px rgba(0,0,0,.65);position:relative}
 .ban{position:relative;height:112px;flex-shrink:0}
 .ban img{width:100%;height:100%;object-fit:cover;object-position:center 52%;display:block}
-.ban::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 72%,rgba(255,255,255,.72) 100%);pointer-events:none}
-.acts{position:absolute;top:98px;right:10px;display:flex;gap:5px;z-index:4}
+.ban::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 55%,rgba(255,255,255,.88) 100%);pointer-events:none}
+.acts{position:absolute;top:96px;right:10px;display:flex;gap:5px;z-index:4}
 .acts.top{top:8px}.acts.glass{top:8px;background:rgba(22,11,40,.85);padding:3px 6px;border-radius:99px;border:1px solid rgba(255,255,255,.2);gap:4px}
 .ibtn{width:25px;height:25px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:#1e1433;color:#fff;font-size:11px;font-weight:800;display:grid;place-items:center;cursor:pointer}
 .acts.glass .ibtn{width:22px;height:22px;border:none;background:transparent}.ibtn.pk{background:var(--acc);border-color:var(--acc)}.acts.glass .ibtn.pk{color:#ff5ca8;background:transparent}
@@ -28,19 +28,23 @@ body{background:var(--bg);color:#fff;padding:8px 10px 24px;font-size:12px}
 .pill{background:var(--lav);color:var(--txt);padding:2.5px 7px;border-radius:99px;font-size:10.5px;font-weight:600;white-space:nowrap}
 .pill.pur{background:#ede9fe;color:#6d28d9}.pill.g{background:#fef08a;color:#854d0e}.pill.c{background:#bbf7d0;color:#166534}.pill.acc{color:var(--pur);font-weight:700}
 .pill.out{background:#fff;border:1px solid #d8ccf8;color:var(--mut)}.pill.dk{background:#1e1433;color:#fff}
-.dot{margin-left:auto;background:#1e1433;color:#fff;padding:2px 7px;border-radius:99px;font-weight:800;font-size:10.5px;cursor:pointer}
+.dot{margin-left:auto;background:#1e1433;color:#fff;padding:2px 8px;border-radius:99px;font-weight:800;font-size:10.5px;cursor:pointer}
 .m1{font-size:10.5px;font-weight:700;color:var(--mut);display:flex;gap:5px;align-items:center}
 .m2{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#f7f4ff;border:1px solid var(--bdr);border-radius:10px;padding:4px 7px;font-size:10.5px}
 .m3{display:grid;grid-template-columns:repeat(3,1fr);background:#f7f4ff;border:1px solid var(--bdr);border-radius:10px;padding:4px;text-align:center}
-.tabs{display:flex;align-items:center;gap:3px;flex-wrap:wrap}
-.tbtn{border:none;background:var(--lav);color:var(--mut);font-size:10px;font-weight:700;padding:4px 7px;border-radius:99px;cursor:pointer;position:relative}
-.tbtn.on{background:var(--pur);color:#fff}
-.tabs.t1{background:var(--lav);padding:3px;border-radius:99px;justify-content:space-between;flex-wrap:nowrap}
-.tabs.t1 .tbtn{background:transparent;padding:3.5px 6px}.tabs.t1 .tbtn.on{background:var(--pur);color:#fff}
-.tabs.t2,.tabs.t3{background:transparent;border-bottom:1.5px solid var(--bdr);border-radius:0;justify-content:space-between;flex-wrap:nowrap}
-.tabs.t2 .tbtn,.tabs.t3 .tbtn{background:transparent;border-radius:0;padding:4px 2px;border-bottom:2px solid transparent;margin-bottom:-1.5px}
+/* Tabs: Def = real block-folder tabs + bordered card */
+.tabs{display:flex;gap:3px;align-items:stretch}
+.tabs.def .tbtn{flex:1;border:none;background:#f3efff;color:var(--mut);font-size:10.5px;font-weight:700;padding:5px 3px;border-radius:8px 8px 0 0;cursor:pointer;line-height:1.15;text-align:center}
+.tabs.def .tbtn.on{background:var(--pur);color:#fff}
+.pane.def{border:1px solid var(--bdr);border-radius:0 0 11px 11px;padding:8px;margin-top:-5px;background:#fff}
+.tabs.t1{background:var(--lav);padding:3px;border-radius:99px;justify-content:space-between}
+.tabs.t1 .tbtn{border:none;background:transparent;color:var(--mut);font-size:10px;font-weight:700;padding:4px 6px;border-radius:99px;cursor:pointer;white-space:nowrap}
+.tabs.t1 .tbtn.on{background:var(--pur);color:#fff}
+.tabs.t2,.tabs.t3{border-bottom:1.5px solid var(--bdr);justify-content:space-between}
+.tabs.t2 .tbtn,.tabs.t3 .tbtn{border:none;background:transparent;color:var(--mut);font-size:10px;font-weight:700;padding:4px 2px;border-bottom:2px solid transparent;margin-bottom:-1.5px;cursor:pointer;white-space:nowrap}
 .tabs.t2 .tbtn.on,.tabs.t3 .tbtn.on{color:var(--pur);border-bottom-color:var(--acc)}
-.tabs.t4{gap:5px}.bdg{position:absolute;top:-4px;right:-3px;background:var(--acc);color:#fff;font-size:8.5px;padding:0 4px;border-radius:99px}
+.tabs.t4{gap:4px}.tabs.t4 .tbtn{flex:1;border:none;background:var(--lav);color:var(--mut);font-size:10px;font-weight:700;padding:4.5px 4px;border-radius:99px;position:relative;cursor:pointer}
+.tabs.t4 .tbtn.on{background:var(--pur);color:#fff}.bdg{position:absolute;top:-4px;right:-2px;background:var(--acc);color:#fff;font-size:8.5px;padding:0 4px;border-radius:99px}
 .addb{background:var(--acc);color:#fff;border:none;padding:4px 9px;border-radius:99px;font-size:10.5px;font-weight:700;margin-bottom:5px;display:inline-block}
 .f1{font-size:10.5px;font-weight:700;color:var(--pur);border-top:1px solid var(--bdr);padding-top:4px}
 .f2{background:#f7f4ff;border:1px solid var(--bdr);border-radius:9px;padding:4px 8px;font-size:10.5px;font-weight:700;color:var(--pur);display:flex;justify-content:space-between}
@@ -69,25 +73,25 @@ function draw(){
   else banActs=`<div class="acts top"><div class="ibtn">✕</div></div><div class="acts"><div class="ibtn ${S.fav?'pk':''}" onclick="S.fav=!S.fav;draw()">♥</div><div class="ibtn" onclick="S.menu=!S.menu;draw()">⋯</div></div>`;
   const menuHtml=S.menu?`<div class="menu">${S.b==='B1'?`<div class="mitem" onclick="S.fav=!S.fav;S.menu=false;draw()">${S.fav?'♥ Favorited':'♡ Favorite'}</div>`:''}<div class="mitem">✎ Edit Fic</div><div class="mitem">↗ Send to Char</div><div class="mitem">🌐 Open on AO3</div></div>`:'';
   let meta='';
-  if(S.m==='Def') meta=`<div class="prow"><span class="pill">01-13-26</span><span class="pill pur">24ch • 108.4k • 769p</span><span class="pill">E</span><span class="pill">Ronance</span><span class="pill g">W</span><span class="pill c">C</span>${dot}</div>`;
+  if(S.m==='Def') meta=`<div class="prow"><span class="pill">01-13-26</span><span class="pill pur">24ch • 108.4k • 769p</span><span class="pill">E</span><span class="pill">Ronance</span></div><div class="prow"><span class="pill g">W</span><span class="pill c">C</span>${dot}</div>`;
   else if(S.m==='M1') meta=`<div class="m1"><span>01-13-26</span><span>•</span><span style="color:var(--pur)">24ch • 108.4k • 769p</span>${dot}</div><div class="prow"><span class="pill">E</span><span class="pill">Ronance</span><span class="pill g">W</span><span class="pill c">C</span></div>`;
   else if(S.m==='M2') meta=`<div class="m2"><div><b>01-13-26</b><br><span style="color:var(--pur);font-weight:700">24ch • 108.4k • 769p</span></div><div class="prow" style="justify-content:flex-end"><span class="pill">E</span><span class="pill">Ronance</span><span class="pill g">W</span><span class="pill c">C</span>${dot}</div></div>`;
   else if(S.m==='M3') meta=`<div class="m3"><div><b style="color:var(--pur)">24</b><div style="font-size:9.5px;color:var(--mut)">Chapters</div></div><div><b style="color:var(--pur)">108.4k</b><div style="font-size:9.5px;color:var(--mut)">Words</div></div><div><b style="color:var(--pur)">769</b><div style="font-size:9.5px;color:var(--mut)">Pages</div></div></div><div class="prow"><span class="pill">01-13-26</span><span class="pill">E</span><span class="pill">Ronance</span><span class="pill g">W</span><span class="pill c">C</span>${dot}</div>`;
   else meta=`<div class="prow"><span class="pill out">01-13-26</span><span class="pill pur">24ch • 108.4k • 769p</span><span class="pill dk">E</span><span class="pill">Ronance</span><span class="pill g">W</span><span class="pill c">C</span>${dot}</div>`;
-  const tNames=S.t==='Def'?['Summary','Chapters (24)','Quotes (1)','Notes (0)','Logs (1)']:S.t==='T3'?['Summary','Chapters · 24','Quotes · 1','Notes','Logs · 1']:S.t==='T4'?['Summary','Chapters','Quotes','Notes','Logs']:['Summary','Chapters 24','Quotes 1','Notes 0','Logs 1'];
+  const tNames=S.t==='Def'?['Summary','Chapters<br>(24)','Quotes (1)','Notes (0)','Logs (1)']:S.t==='T3'?['Summary','Chapters · 24','Quotes · 1','Notes','Logs · 1']:S.t==='T4'?['Summary','Chapters','Quotes','Notes','Logs']:['Summary','Chapters 24','Quotes 1','Notes 0','Logs 1'];
   const bdgs=['','24','1','','1'];
-  const tCls=S.t==='Def'?'tabs':'tabs '+S.t.toLowerCase();
-  const tabs=`<div class="${tCls}">${tNames.map((x,i)=>`<button class="tbtn ${i===S.tab?'on':''}" onclick="S.tab=${i};draw()">${x}${S.t==='T4'&&bdgs[i]?`<span class="bdg">${bdgs[i]}</span>`:''}</button>`).join('')}</div>`;
+  const tabs=`<div class="tabs ${S.t.toLowerCase()}">${tNames.map((x,i)=>`<button class="tbtn ${i===S.tab?'on':''}" onclick="S.tab=${i};draw()">${x}${S.t==='T4'&&bdgs[i]?`<span class="bdg">${bdgs[i]}</span>`:''}</button>`).join('')}</div>`;
   const addLbl=['','','+ Add Quote','+ Add Note','+ Add Log'][S.tab];
   const inAdd=(S.b!=='Def'&&addLbl)?`<div><button class="addb">${addLbl}</button></div>`:'';
   let tags='';
-  if(S.f==='Def'||S.f==='F4') tags=`<div class="prow"><span class="pill acc">Tags (13)</span><span class="pill acc">Characters (10)</span><span class="pill acc">Relationships (1)</span></div>`;
-  else if(S.f==='F1') tags=`<div class="f1">Tags 13 &nbsp;•&nbsp; Characters 10 &nbsp;•&nbsp; Relationships 1</div>`;
-  else if(S.f==='F2') tags=`<div class="f2"><span>Tags (13) • Characters (10) • Relationships (1)</span><span>▾</span></div>`;
-  else tags=`<div class="prow"><span class="pill out" style="color:var(--pur)"># Tags 13</span><span class="pill out" style="color:var(--pur)">@ Chars 10</span><span class="pill out" style="color:var(--pur)">♥ Rels 1</span></div>`;
+  if(S.f==='Def'||S.f==='F4') tags=`<div class="prow" style="margin-top:6px"><span class="pill acc">Tags (13)</span><span class="pill acc">Characters (10)</span><span class="pill acc">Relationships (1)</span></div>`;
+  else if(S.f==='F1') tags=`<div class="f1" style="margin-top:6px">Tags 13 &nbsp;•&nbsp; Characters 10 &nbsp;•&nbsp; Relationships 1</div>`;
+  else if(S.f==='F2') tags=`<div class="f2" style="margin-top:6px"><span>Tags (13) • Characters (10) • Relationships (1)</span><span>▾</span></div>`;
+  else tags=`<div class="prow" style="margin-top:6px"><span class="pill out" style="color:var(--pur)"># Tags 13</span><span class="pill out" style="color:var(--pur)">@ Chars 10</span><span class="pill out" style="color:var(--pur)">♥ Rels 1</span></div>`;
   const showTags=(S.tab===0||S.f==='F4')?tags:'';
   const clsRow=S.b==='Def'?`<div style="display:flex;justify-content:flex-end"><button class="cls">Close</button></div>`:'';
-  document.getElementById('m').innerHTML=`<div class="ban"><img src="./banners/stranger_things.jpg">${banActs}${menuHtml}</div><div class="tbox"><div style="font-weight:800;font-size:13.5px;line-height:1.2">She's in the Air</div><div style="font-size:10.5px;color:var(--mut);margin-top:1px">upsidedownmeg • Stranger Things (TV 2016)</div></div><div class="body">${meta}${tabs}<div style="font-size:12px;line-height:1.42">${inAdd}${PANES[S.tab]}</div>${showTags}${clsRow}</div>`;
+  const paneCls=S.t==='Def'?'pane def':'pane';
+  document.getElementById('m').innerHTML=`<div class="ban"><img src="./banners/stranger_things.jpg">${banActs}${menuHtml}</div><div class="tbox"><div style="font-weight:800;font-size:13.5px;line-height:1.2">She's in the Air</div><div style="font-size:10.5px;color:var(--mut);margin-top:1px">upsidedownmeg • Stranger Things (TV 2016)</div></div><div class="body">${meta}${tabs}<div class="${paneCls}" style="font-size:12px;line-height:1.42">${inAdd}${PANES[S.tab]}${S.t==='Def'?showTags:''}</div>${S.t!=='Def'?showTags:''}${clsRow}</div>`;
 }
 draw();
 </script></body></html>
