@@ -2,59 +2,55 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>ReadTrack 4-Design Sandbox</title>
+<title>ReadTrack Modular Sandbox</title>
 <style>
 :root{--bg:#160b28;--surf:#261447;--card:#fff;--txt:#1c1630;--mut:#5a5275;--acc:#ff2a85;--pur:#8b5cf6;--lav:#ede8ff;--bdr:#e4ddf7}
 *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,sans-serif}
-body{background:var(--bg);color:#fff;padding:8px 10px 24px;font-size:12.5px}
-.bar{display:flex;gap:4px;background:var(--surf);padding:5px;border-radius:99px;border:1px solid #3c236b;max-width:402px;margin:0 auto 10px}
-.sw{flex:1;border:none;background:transparent;color:#d8b4fe;font-size:11px;font-weight:700;padding:6px 4px;border-radius:99px;cursor:pointer}
-.sw.on{background:var(--acc);color:#fff}
-.modal{background:var(--card);color:var(--txt);border-radius:18px;border:1.5px solid var(--pur);width:100%;max-width:402px;height:485px;margin:0 auto;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 12px 32px rgba(0,0,0,.65)}
-.ibtn{width:26px;height:26px;border-radius:50%;border:1px solid var(--bdr);background:#1e1433;color:#fff;font-size:12px;font-weight:800;display:grid;place-items:center;flex-shrink:0}
+body{background:var(--bg);color:#fff;padding:8px 10px 24px;font-size:12px}
+.ctrl{background:var(--surf);border:1px solid #3c236b;border-radius:14px;padding:7px 8px;max-width:382px;margin:0 auto 10px;display:flex;flex-direction:column;gap:5px}
+.crow{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.clbl{font-size:9.5px;font-weight:800;text-transform:uppercase;color:#c4b5fd;width:48px}
+.cbtn{border:1px solid #4c2e85;background:#1b0e33;color:#e9d5ff;padding:3px 7px;border-radius:99px;font-size:10px;font-weight:700;cursor:pointer}
+.cbtn.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.modal{background:var(--card);color:var(--txt);border-radius:18px;border:1.5px solid var(--pur);width:100%;max-width:382px;max-height:82vh;margin:0 auto;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 12px 32px rgba(0,0,0,.65)}
+.ban{position:relative;height:112px;flex-shrink:0}
+.ban img{width:100%;height:100%;object-fit:cover;object-position:center 52%;display:block}
+.ban::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 72%,rgba(255,255,255,.72) 100%);pointer-events:none}
+.acts{position:absolute;top:98px;right:10px;display:flex;gap:5px;z-index:3}
+.acts.top{top:8px}.ibtn{width:25px;height:25px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:#1e1433;color:#fff;font-size:11.5px;font-weight:800;display:grid;place-items:center}
 .ibtn.pk{background:var(--acc);border-color:var(--acc)}
+.tbox{position:relative;z-index:2;margin:-18px 0 0 10px;width:fit-content;max-width:calc(100% - 88px);background:#fff;border:1px solid var(--bdr);border-radius:11px;padding:5px 9px;box-shadow:0 2px 8px rgba(0,0,0,.1)}
+.ttl{font-weight:800;font-size:13.5px;line-height:1.2}.sub{font-size:10.5px;color:var(--mut);margin-top:1px}
+.body{padding:6px 10px 9px;display:flex;flex-direction:column;gap:5px;overflow-y:auto}
+.prow{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
 .pill{background:var(--lav);color:var(--txt);padding:2.5px 7px;border-radius:99px;font-size:10.5px;font-weight:600;white-space:nowrap}
 .pill.pur{background:#ede9fe;color:#6d28d9}.pill.g{background:#fef08a;color:#854d0e}.pill.c{background:#bbf7d0;color:#166534}.pill.acc{color:var(--pur);font-weight:700}
-.prow{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
-.ttl{font-weight:800;font-size:14px;line-height:1.2}.sub{font-size:11px;color:var(--mut)}
-.scr{flex:1;overflow-y:auto;padding:8px 10px;display:flex;flex-direction:column;gap:7px}
-.cls{background:#1e1433;color:#fff;border:none;padding:5px 12px;border-radius:99px;font-size:11px;font-weight:700}
-.tbtn{border:none;background:transparent;color:var(--mut);font-size:10.5px;font-weight:700;padding:5px 7px;border-radius:99px;cursor:pointer;white-space:nowrap}
-.tbtn.on{background:var(--pur);color:#fff}
-/* Design A */
-.a-top{display:flex;gap:9px;padding:10px 10px 6px;align-items:center;border-bottom:1px solid var(--bdr)}
-.a-th{width:68px;height:68px;border-radius:12px;object-fit:cover;object-position:center 52%;flex-shrink:0}
-.a-dock{display:flex;align-items:center;justify-content:space-between;gap:3px;padding:6px 8px;background:#f8f6ff;border-top:1px solid var(--bdr)}
-/* Design B */
-.b-ban{position:relative;height:112px;flex-shrink:0}
-.b-ban img{width:100%;height:100%;object-fit:cover;object-position:center 52%}
-.b-ban::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(15,8,28,.1),rgba(22,11,40,.92))}
-.b-ov{position:absolute;inset:0;z-index:2;padding:8px 10px;display:flex;flex-direction:column;justify-content:space-between;color:#fff}
-.b-main{flex:1;display:flex;overflow:hidden}
-.b-rail{width:66px;background:#f6f3ff;border-right:1px solid var(--bdr);padding:6px 4px;display:flex;flex-direction:column;gap:4px}
-.b-rail .tbtn{text-align:left;padding:6px 6px;border-radius:8px;font-size:10px}
-/* Design C */
-.c-hd{padding:9px 10px 6px;display:flex;flex-direction:column;gap:4px}
-.c-rib{height:52px;width:100%;object-fit:cover;object-position:center 52%;flex-shrink:0}
-.c-tabs{display:flex;justify-content:space-between;padding:4px 8px;background:var(--lav);margin:6px 10px 0;border-radius:99px}
-.c-ft{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;border-top:1px solid var(--bdr);background:#faf8ff}
-/* Design D */
-.d-ban{position:relative;height:96px;flex-shrink:0}
-.d-ban img{width:100%;height:100%;object-fit:cover;object-position:center 52%}
-.d-ban::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 35%,rgba(22,11,40,.92))}
-.d-bento{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.d-tile{background:#f7f4ff;border:1px solid var(--bdr);border-radius:11px;padding:6px 7px;display:flex;flex-direction:column;gap:4px}
+.dot{margin-left:auto;background:#1e1433;color:#fff;padding:2px 7px;border-radius:99px;font-weight:800;font-size:10.5px}
+.m3b{font-size:10.5px;font-weight:700;color:var(--mut);display:flex;gap:6px;align-items:center}
+.m3c{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#f7f4ff;border:1px solid var(--bdr);border-radius:10px;padding:4px 7px;font-size:10.5px}
+.tabs{display:flex;align-items:center;gap:3px}
+.tbtn{border:none;background:transparent;color:var(--mut);font-size:10px;font-weight:700;padding:4px 6px;border-radius:99px;cursor:pointer;white-space:nowrap}
+.tabs.t4a{background:var(--lav);padding:3px;border-radius:99px;justify-content:space-between}
+.tabs.t4a .tbtn.on{background:var(--pur);color:#fff}
+.tabs.t4b{border-bottom:1.5px solid var(--bdr);justify-content:space-between}
+.tabs.t4b .tbtn{border-radius:0;padding:4px 3px;border-bottom:2px solid transparent;margin-bottom:-1.5px}
+.tabs.t4b .tbtn.on{color:var(--pur);border-bottom-color:var(--acc)}
+.tabs.t4c{border-bottom:1.5px solid var(--bdr);gap:2px}
+.tabs.t4c .tbtn{border-radius:7px 7px 0 0;padding:4px 6px;border:1px solid transparent;border-bottom:none}
+.tabs.t4c .tbtn.on{background:var(--lav);color:var(--pur);border-color:var(--bdr);border-top:2px solid var(--pur)}
+.tabs.t4d{background:var(--lav);padding:3px;border-radius:99px;justify-content:space-around}
+.tabs.t4d .tbtn.on{background:var(--pur);color:#fff}
+.pane{font-size:12px;line-height:1.42}
+.tabs.t4c+.pane{background:var(--lav);padding:7px;border-radius:0 8px 8px 8px}
+.ft{display:flex;justify-content:space-between;align-items:center;gap:5px;padding-top:3px;border-top:1px solid var(--bdr)}
+.cls{background:#1e1433;color:#fff;border:none;padding:4.5px 11px;border-radius:99px;font-size:10.5px;font-weight:700}
 </style></head><body>
-<div class="bar">
-  <button class="sw on" onclick="setD('A',this)">A: Side Thumb</button>
-  <button class="sw" onclick="setD('B',this)">B: Left Rail</button>
-  <button class="sw" onclick="setD('C',this)">C: Ribbon</button>
-  <button class="sw" onclick="setD('D',this)">D: Bento</button>
-</div>
-<div id="app" class="modal"></div>
+<div class="ctrl" id="ctrl"></div>
+<div id="m" class="modal"></div>
 <script>
-let D='A',T=0;
-const B='./banners/stranger_things.jpg';
+let S={z2:'2A',z3:'3A',z4:'4A',z5:'5A',t:0};
+const Z={z2:['2A','2B','2C'],z3:['3A','3B','3C'],z4:['4A','4B','4C','4D'],z5:['5A','5B','5C']};
+const ZN={z2:'Actions',z3:'Meta',z4:'Tabs',z5:'Footer'};
 const PANES=[
   `It's 1998, and in her senior year, Nancy Wheeler is finally the editor of her college paper. Unfortunately, almost the whole staff graduated the year before, and she's been able to fill every spot except one... Title taken from Only In Dreams by Weezer.`,
   `<b>Ch 1:</b> Late Night Layouts (4.2k • 01-13-26)<br><b>Ch 2:</b> Coffee &amp; Darkrooms (4.6k • 01-16-26)<br><b>Ch 3:</b> Vinyl on the Floor (4.4k • 01-20-26)`,
@@ -62,35 +58,29 @@ const PANES=[
   `Love the 90s college newspaper pacing and Robin/Nancy banter in Ch 2.`,
   `<b>01-13-26 → Present</b> • Reading • Ch 14/24 (63.2k)`
 ];
-const TABS_5=['Summary','Chapters 24','Quotes 1','Notes 0','Logs 1'];
-const META=`<div class="prow"><span class="pill">01-13-26</span><span class="pill pur">24ch • 108.4k • 769p</span><span class="pill">E</span><span class="pill">Ronance</span><span class="pill g">W</span><span class="pill c">C</span></div>`;
-const TAGS=`<div class="prow"><span class="pill acc">Tags (13)</span><span class="pill acc">Characters (10)</span><span class="pill acc">Relationships (1)</span></div>`;
-function render(){
-  const el=document.getElementById('app');
-  if(D==='A'){
-    el.innerHTML=`<div class="a-top"><img class="a-th" src="${B}"><div style="flex:1;min-width:0"><div class="ttl">She's in the Air</div><div class="sub">upsidedownmeg • Stranger Things (TV 2016)</div><div class="prow" style="margin-top:5px"><div class="ibtn">+</div><div class="ibtn pk">♥</div><div class="ibtn">⋯</div></div></div></div>
-    <div class="scr">${META}<div style="line-height:1.45">${PANES[T]}</div>${TAGS}</div>
-    <div class="a-dock">${['Sum','Ch 24','Quo 1','Not 0','Log 1'].map((x,i)=>`<button class="tbtn ${i===T?'on':''}" onclick="T=${i};render()">${x}</button>`).join('')}<button class="cls">Close</button></div>`;
-  } else if(D==='B'){
-    el.innerHTML=`<div class="b-ban"><img src="${B}"><div class="b-ov"><div style="display:flex;justify-content:flex-end;gap:5px"><div class="ibtn">+</div><div class="ibtn pk">♥</div><div class="ibtn">⋯</div></div><div><div class="ttl">She's in the Air</div><div class="sub" style="color:#e9d5ff">upsidedownmeg • Stranger Things (TV 2016)</div></div></div></div>
-    <div class="b-main"><div class="b-rail">${['Summary','Ch 24','Quotes 1','Notes 0','Logs 1'].map((x,i)=>`<button class="tbtn ${i===T?'on':''}" onclick="T=${i};render()">${x}</button>`).join('')}<button class="cls" style="margin-top:auto;width:100%">Close</button></div>
-    <div class="scr">${META}<div style="line-height:1.45">${PANES[T]}</div>${TAGS}</div></div>`;
-  } else if(D==='C'){
-    el.innerHTML=`<div class="c-hd"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px"><div class="ttl">She's in the Air</div><div style="display:flex;gap:4px"><div class="ibtn">+</div><div class="ibtn pk">♥</div><div class="ibtn">⋯</div></div></div><div class="sub">upsidedownmeg • Stranger Things (TV 2016)</div></div>
-    <img class="c-rib" src="${B}">
-    <div class="c-tabs">${TABS_5.map((x,i)=>`<button class="tbtn ${i===T?'on':''}" onclick="T=${i};render()">${x}</button>`).join('')}</div>
-    <div class="scr">${META}<div style="line-height:1.45">${PANES[T]}</div></div>
-    <div class="c-ft">${TAGS}<button class="cls">Close</button></div>`;
-  } else {
-    const dt=T>2?2:T;
-    const actBody=T===2?`<b>Quote:</b> ${PANES[2]}<br><br><b>Note:</b> ${PANES[3]}<br><br><b>Log:</b> ${PANES[4]}`:PANES[T];
-    el.innerHTML=`<div class="d-ban"><img src="${B}"><div class="b-ov"><div style="display:flex;justify-content:flex-end;gap:5px"><div class="ibtn">+</div><div class="ibtn pk">♥</div><div class="ibtn">⋯</div></div><div><div class="ttl">She's in the Air</div><div class="sub" style="color:#e9d5ff">upsidedownmeg • Stranger Things (TV 2016)</div></div></div></div>
-    <div class="scr"><div class="d-bento"><div class="d-tile"><div class="prow"><span class="pill">01-13-26</span><span class="pill g">W</span><span class="pill c">C</span></div><span class="pill pur">24ch • 108.4k • 769p</span></div><div class="d-tile"><div class="prow"><span class="pill">E</span><span class="pill">Ronance</span></div><div class="prow"><span class="pill acc">Tags 13</span><span class="pill acc">Char 10</span><span class="pill acc">Rel 1</span></div></div></div>
-    <div class="c-tabs" style="margin:0">${['Summary','Chapters (24)','Quotes·Notes·Logs (2)'].map((x,i)=>`<button class="tbtn ${i===dt?'on':''}" onclick="T=${i};render()">${x}</button>`).join('')}</div>
-    <div style="line-height:1.45">${actBody}</div></div>
-    <div class="c-ft" style="justify-content:flex-end"><button class="cls">Close</button></div>`;
-  }
+function drawCtrl(){
+  document.getElementById('ctrl').innerHTML=Object.keys(Z).map(k=>`<div class="crow"><span class="clbl">${ZN[k]}</span>${Z[k].map(v=>`<button class="cbtn ${S[k]===v?'on':''}" onclick="S.${k}='${v}';draw()">${v}</button>`).join('')}</div>`).join('');
 }
-function setD(v,b){D=v;document.querySelectorAll('.sw').forEach(x=>x.classList.remove('on'));b.classList.add('on');render();}
-render();
+function draw(){
+  drawCtrl();
+  const topActs=S.z2==='2B'?`<div class="acts top"><div class="ibtn">+</div><div class="ibtn pk">♥</div><div class="ibtn">⋯</div>${S.z5==='5C'?'<div class="ibtn">✕</div>':''}</div>`:
+    `<div class="acts"><div class="ibtn">+</div><div class="ibtn pk">♥</div></div>${S.z5==='5C'?'<div class="acts top"><div class="ibtn">✕</div></div>':''}`;
+  const dot2A=S.z2==='2A'?'<span class="dot">⋯</span>':'';
+  let meta='';
+  if(S.z3==='3A') meta=`<div class="prow"><span class="pill">01-13-26</span><span class="pill pur">24ch • 108.4k • 769p</span><span class="pill">E</span><span class="pill">Ronance</span><span class="pill g">W</span><span class="pill c">C</span>${dot2A}</div>`;
+  else if(S.z3==='3B') meta=`<div class="m3b"><span>📅 01-13-26</span><span>•</span><span style="color:var(--pur)">24ch • 108.4k • 769p</span>${dot2A}</div><div class="prow"><span class="pill">E</span><span class="pill">Ronance</span><span class="pill g">W</span><span class="pill c">C</span></div>`;
+  else meta=`<div class="m3c"><div><b>01-13-26</b><br><span style="color:var(--pur);font-weight:700">24ch • 108.4k • 769p</span></div><div class="prow" style="justify-content:flex-end"><span class="pill">E</span><span class="pill">Ronance</span><span class="pill g">W</span><span class="pill c">C</span>${dot2A}</div></div>`;
+  const ls=S.z4==='4D'?['Summary','Chapters (24)','Activity (2)']:['Summary','Chapters 24','Quotes 1','Notes 0','Logs 1'];
+  if(S.t>=ls.length) S.t=0;
+  const tabs=`<div class="tabs t${S.z4.toLowerCase()}">${ls.map((x,i)=>`<button class="tbtn ${i===S.t?'on':''}" onclick="S.t=${i};draw()">${x}</button>`).join('')}</div>`;
+  const bodyTxt=(S.z4==='4D'&&S.t===2)?`<b>Quote:</b> ${PANES[2]}<br><b>Note:</b> ${PANES[3]}<br><b>Log:</b> ${PANES[4]}`:PANES[S.t];
+  const tags=`<div class="prow"><span class="pill acc">Tags (13)</span><span class="pill acc">Characters (10)</span><span class="pill acc">Relationships (1)</span></div>`;
+  const rActs=`<div style="display:flex;gap:4px;align-items:center">${S.z2==='2C'?'<span class="dot" style="margin:0">⋯</span>':''}${S.z5!=='5C'?'<button class="cls">Close</button>':''}</div>`;
+  let foot='';
+  if(S.z5==='5A') foot=`${tags}<div style="display:flex;justify-content:flex-end">${rActs}</div>`;
+  else if(S.z5==='5B') foot=`<div class="ft"><span style="font-size:10px;font-weight:700;color:var(--pur)">Tags 13 • Chars 10 • Rels 1</span>${rActs}</div>`;
+  else foot=`${tags}${S.z2==='2C'?'<div style="display:flex;justify-content:flex-end">'+rActs+'</div>':''}`;
+  document.getElementById('m').innerHTML=`<div class="ban"><img src="./banners/stranger_things.jpg">${topActs}</div><div class="tbox"><div class="ttl">She's in the Air</div><div class="sub">upsidedownmeg • Stranger Things (TV 2016)</div></div><div class="body">${meta}${tabs}<div class="pane">${bodyTxt}</div>${foot}</div>`;
+}
+draw();
 </script></body></html>
