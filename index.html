@@ -1,50 +1,45 @@
 <!DOCTYPE html>
-<html lang="en" data-app="read">
+<html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+  <meta name="theme-color" content="#18122b" />
   <title>ReadTrack</title>
-  <link rel="manifest" href="./manifest.json">
-  <link rel="apple-touch-icon" href="./icons/icon-192.png">
-  <link rel="stylesheet" href="./style.css?v=14">
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <link rel="stylesheet" href="./style.css?v=15" />
 </head>
-<body onclick="closeAllMenus(event)">
+<body>
   <header class="topbar">
-    <div class="brand">
-      <button id="btnProfilePill" class="badge tap" onclick="toggleProfile()">tbeanz</button>
-      <button id="syncBadge" class="badge tap" onclick="syncAll()">Offline</button>
+    <div class="topbar-left">
+      <button id="menuBtn" class="icon-btn" aria-label="Menu">☰</button>
+      <div class="brand" id="brandBtn">ReadTrack</div>
+      <div class="sync-pill" id="syncPill" onclick="syncNow(true)">Synced</div>
     </div>
-    <div class="top-actions">
-      <button id="btnSearchToggle" class="icon-btn" aria-label="Search">&#128269;</button>
-      <button id="btnFilterToggle" class="icon-btn" aria-label="Filter">&#9661;</button>
-      <button id="btnMenuToggle" class="icon-btn" aria-label="Menu">&#8801;</button>
+    <div class="topbar-right">
+      <button id="searchToggle" class="icon-btn" aria-label="Search">🔍</button>
+      <button id="filterToggle" class="icon-btn" aria-label="Filter">▾</button>
     </div>
   </header>
-  <nav id="navDrawer" class="nav-drawer hidden">
-    <button onclick="openMenuTab('down')">Links</button>
-    <button onclick="openMenuTab('onhold')">Holds</button>
-    <button onclick="openMenuTab('stats')">Stats</button>
-    <button onclick="openSetup()">Setup</button>
-  </nav>
-  <section id="searchBar" class="controls hidden">
-    <input id="searchInput" type="search" placeholder="Search title, author, ship, tags (incl. On Hold)...">
-  </section>
-  <section id="filterBar" class="controls hidden">
-    <div id="sortFilterBox"></div>
-  </section>
+  <div id="navDrawer" class="drawer hidden"></div>
+  <div id="searchBar" class="subbar hidden">
+    <input id="searchInput" type="search" placeholder="Search title, author, fandom, ship, tags..." autocomplete="off" />
+    <button id="searchClear" class="text-btn">✕</button>
+  </div>
+  <div id="filterBar" class="subbar filter-bar hidden"></div>
   <main id="mainView" class="container"></main>
-  <nav class="tabbar">
+  <nav class="tabbar" id="tabbar">
     <button class="tab active" data-tab="reading">Reading</button>
     <button class="tab" data-tab="tbr">TBR</button>
     <button class="tab" data-tab="wip">WIP</button>
     <button class="tab" data-tab="rtd">RTD</button>
     <button class="tab" data-tab="books">Books</button>
   </nav>
-  <div id="modalBackdrop" class="modal-backdrop hidden">
-    <div id="modalContent" class="modal-card"></div>
+  <div id="modalBackdrop" class="backdrop hidden">
+    <div id="modalCard" class="modal"></div>
   </div>
-  <script src="./app.js?v=14"></script>
+  <script src="./app.js?v=15"></script>
 </body>
 </html>
