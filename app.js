@@ -14,7 +14,7 @@ const BANNERS = [
 ];
 const BOOK_BANNER = { src: "./banners/books.jpg", pos: "center 82%" };
 const initUser = localStorage.getItem("rt_user") || localStorage.getItem("rt_profile") || "taylor";
-const initDataRaw = localStorage.getItem("rt_data_v17_" + initUser) || localStorage.getItem("rt_data_v16_" + initUser) || localStorage.getItem("rt_data_" + initUser);
+const initDataRaw = localStorage.getItem("rt_data_v18_" + initUser) || localStorage.getItem("rt_data_v16_" + initUser) || localStorage.getItem("rt_data_" + initUser);
 let STATE = {
   user: initUser, url: localStorage.getItem("rt_webapp_url") || API_URL,
   tab: "reading", bookSub: "reading", search: "", sort: "default",
@@ -22,7 +22,7 @@ let STATE = {
   tagOpen: { g1: false, g2: false }, plusOpen: null, detail: null,
   dMenu: false, listIdx: null, lastErr: "",
   data: safeParse(initDataRaw, EMPTY_DB), chapters: {},
-  queue: safeParse(localStorage.getItem("rt_queue_v17") || localStorage.getItem("rt_queue_v16") || localStorage.getItem("rt_queue"), "[]")
+  queue: safeParse(localStorage.getItem("rt_queue_v18") || localStorage.getItem("rt_queue_v16") || localStorage.getItem("rt_queue"), "[]")
 };
 function normId(v) { return String(v || "").trim().replace(/^url:/i, "").replace(/^https?:\/\//i, "").replace(/\/+$/, "").toLowerCase(); }
 function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "'" }[c])); }
@@ -41,11 +41,27 @@ function getProgressInfo(item, isBook) { const logs = getCurrentPassLogs(item, i
 function formatStatsPill(fic, hasProg, isWipTab) { const st = String(fic["Short Status"] || ""), ok = st.includes("\u2705"), zzz = st.includes("\uD83D\uDE34"), emoji = isWipTab ? "\uD83D\uDE34" : (ok ? "\u2705" : zzz ? "\uD83D\uDE34" : ""), rawCh = String(fic.Chapters || "").replace(/^'/, ""); let chDisp = rawCh; if (rawCh.includes("/")) { const [a, b] = rawCh.split("/"); chDisp = a === b ? a : rawCh; } const parts = [!hasProg && chDisp ? chDisp + "ch" : "", fic.Words ? fmtWords(fic.Words) : "", fic["Kobo Pages"] ? fic["Kobo Pages"] + "p" : ""].filter(Boolean).join(" \u2022 "); return parts ? `<span class="pill purple">${emoji ? emoji + " " : ""}${esc(parts)}</span>` : ""; }
 function renderDatePill(item, key, isBook) { const mode = STATE.dateModes[key] || (isBook ? "read" : "pub"), raw = isBook ? (mode === "start" ? (item["Date Started"] || item["Date Read"]) : (item["Date Read"] || item["Date Started"])) : (mode === "upd" ? (item["Date Updated"] || item["Date Published"]) : (item["Date Published"] || item["Date Updated"])), val = fmtDate(raw), cls = (!isBook && mode === "upd") || (isBook && mode === "start") ? "pill purple tap" : "pill tap"; return val ? `<span class="${cls}" onclick="toggleDate(event,'${esc(key)}',${isBook})">${esc(val)}</span>` : ""; }
 function toggleDate(e, key, isBook) { e.stopPropagation(); const cur = STATE.dateModes[key] || (isBook ? "read" : "pub"); STATE.dateModes[key] = isBook ? (cur === "read" ? "start" : "read") : (cur === "pub" ? "upd" : "pub"); render(); if (STATE.detail) renderDetail(); }
-function saveLocal() { localStorage.setItem("rt_data_v17_" + STATE.user, JSON.stringify(STATE.data)); localStorage.setItem("rt_data_" + STATE.user, JSON.stringify(STATE.data)); localStorage.setItem("rt_queue_v17", JSON.stringify(STATE.queue)); }
+function saveLocal() {
+  const keep = ["rt_data_v18_" + STATE.user, "rt_queue_v18"];
+  for (let i = localStorage.length - 1; i >= 0; i--) {
+    const k = localStorage.key(i);
+    if (k && (k.startsWith("rt_data_") || k.startsWith("rt_queue")) && !keep.includes(k)) localStorage.removeItem(k);
+  }
+  try {
+    localStorage.setItem("rt_data_v18_" + STATE.user, JSON.stringify(STATE.data));
+    localStorage.setItem("rt_queue_v18", JSON.stringify(STATE.queue));
+  } catch (e) {
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith("rt_data_")) localStorage.removeItem(k);
+    }
+    try { localStorage.setItem("rt_data_v18_" + STATE.user, JSON.stringify(STATE.data)); } catch {}
+  }
+}
 function queueAction(act) { STATE.queue.push({ ...act, profile: STATE.user }); saveLocal(); flushQueue(); }
 async function flushQueue() { if (!STATE.queue.length || !STATE.url) return; const pill = document.getElementById("syncPill"); if (pill) { pill.textContent = "Syncing..."; pill.className = "sync-pill"; } while (STATE.queue.length) { const act = STATE.queue[0], payload = { key: API_KEY, user: act.profile || STATE.user, ...act }; delete payload.profile; try { const res = await fetch(STATE.url, { method: "POST", body: JSON.stringify(payload) }), j = await res.json(); if (!j || !j.ok) { STATE.lastErr = j?.error || "POST rejected"; break; } STATE.queue.shift(); saveLocal(); } catch (e) { STATE.lastErr = String(e?.message || e); break; } } if (pill) { pill.textContent = STATE.queue.length ? `Queued (${STATE.queue.length})` : "Synced"; pill.className = STATE.queue.length ? "sync-pill err" : "sync-pill ok"; } }
-async function syncNow(manual) { const pill = document.getElementById("syncPill"); if (pill) { pill.textContent = "Syncing..."; pill.className = "sync-pill"; } try { const r2 = await fetch("./chapters.json?v=17"); if (r2 && r2.ok) { const j2 = await r2.json(), map = {}; (j2.chapters || []).forEach(c => { const k = normId(c[0]); if (k) (map[k] = map[k] || []).push(c); }); STATE.chapters = map; } } catch {} await flushQueue(); try { const r1 = await fetch(`${STATE.url}?key=${API_KEY}&user=${STATE.user}`), raw = await r1.json(), js = (raw && raw.data) ? raw.data : raw; if (js && (js.fics || js.Fics)) { STATE.data = { fics: js.fics || js.Fics || [], books: js.books || js.Books || [], logs: js.logs || js.Reading_Log || [], quotes: js.quotes || js.Quotes || [], notes: js.notes || js.Notes || [], down: js.down || js.Down || [] }; STATE.lastErr = ""; saveLocal(); } if (pill) { pill.textContent = "Synced"; pill.className = "sync-pill ok"; } render(); } catch (e) { STATE.lastErr = String(e?.message || e); if (pill) { pill.textContent = manual ? "Offline" : "Cached"; pill.className = "sync-pill err"; } render(); } }
-function toggleUser() { STATE.user = STATE.user === "taylor" ? "char" : "taylor"; localStorage.setItem("rt_user", STATE.user); STATE.data = safeParse(localStorage.getItem("rt_data_v17_" + STATE.user) || localStorage.getItem("rt_data_v16_" + STATE.user) || localStorage.getItem("rt_data_" + STATE.user), EMPTY_DB); render(); syncNow(true); }
+async function syncNow(manual) { const pill = document.getElementById("syncPill"); if (pill) { pill.textContent = "Syncing..."; pill.className = "sync-pill"; } try { const r2 = await fetch("./chapters.json?v=18"); if (r2 && r2.ok) { const j2 = await r2.json(), map = {}; (j2.chapters || []).forEach(c => { const k = normId(c[0]); if (k) (map[k] = map[k] || []).push(c); }); STATE.chapters = map; } } catch {} await flushQueue(); try { const r1 = await fetch(`${STATE.url}?key=${API_KEY}&user=${STATE.user}`), raw = await r1.json(), js = (raw && raw.data) ? raw.data : raw; if (js && (js.fics || js.Fics)) { STATE.data = { fics: js.fics || js.Fics || [], books: js.books || js.Books || [], logs: js.logs || js.Reading_Log || [], quotes: js.quotes || js.Quotes || [], notes: js.notes || js.Notes || [], down: js.down || js.Down || [] }; STATE.lastErr = ""; saveLocal(); } if (pill) { pill.textContent = "Synced"; pill.className = "sync-pill ok"; } render(); } catch (e) { STATE.lastErr = String(e?.message || e); if (pill) { pill.textContent = manual ? "Offline" : "Cached"; pill.className = "sync-pill err"; } render(); } }
+function toggleUser() { STATE.user = STATE.user === "taylor" ? "char" : "taylor"; localStorage.setItem("rt_user", STATE.user); STATE.data = safeParse(localStorage.getItem("rt_data_v18_" + STATE.user) || localStorage.getItem("rt_data_v16_" + STATE.user) || localStorage.getItem("rt_data_" + STATE.user), EMPTY_DB); render(); syncNow(true); }
 function toggleFav(idx, isBook) { const item = (isBook ? STATE.data.books : STATE.data.fics)[idx]; if (!item) return; item.Favorite = String(item.Favorite || "").toLowerCase() === "yes" ? "" : "Yes"; saveLocal(); queueAction({ action: "upsert", tab: isBook ? "Books" : "Fics", keyCol: isBook ? "Book Id" : "Identifiers", row: { [isBook ? "Book Id" : "Identifiers"]: isBook ? item["Book Id"] : item.Identifiers, Favorite: item.Favorite } }); render(); if (STATE.detail) renderDetail(); }
 function toggleNeedsUpdate(idx) { const f = STATE.data.fics[idx]; if (!f) return; f["Needs Update"] = String(f["Needs Update"] || "").toLowerCase() === "yes" ? "" : "Yes"; saveLocal(); queueAction({ action: "upsert", tab: "Fics", keyCol: "Identifiers", row: { Identifiers: f.Identifiers, "Needs Update": f["Needs Update"] } }); render(); if (STATE.detail) renderDetail(); }
 function cycleGrade(idx, field) { const f = STATE.data.fics[idx], order = ["", "Green", "Yellow", "Red"]; if (!f) return; f[field] = order[(order.indexOf(String(f[field] || "")) + 1) % order.length]; saveLocal(); queueAction({ action: "upsert", tab: "Fics", keyCol: "Identifiers", row: { Identifiers: f.Identifiers, [field]: f[field] } }); renderDetail(); }
@@ -235,7 +251,7 @@ function initUI() {
   document.getElementById("menuBtn").onclick = e => { e.stopPropagation(); const dr = document.getElementById("navDrawer"); dr.classList.toggle("hidden"); dr.innerHTML = `<button onclick="document.getElementById('navDrawer').classList.add('hidden');STATE.tab='onhold';render()">On Hold</button><button onclick="document.getElementById('navDrawer').classList.add('hidden');STATE.tab='stats';render()">Stats</button><button onclick="document.getElementById('navDrawer').classList.add('hidden');STATE.tab='down';render()">Links</button><button onclick="document.getElementById('navDrawer').classList.add('hidden');openSetupModal()">Setup</button><button onclick="document.getElementById('navDrawer').classList.add('hidden');syncNow(true)">Force Sync Now</button>`; };
   document.getElementById("modalBackdrop").onclick = e => { if (e.target.id === "modalBackdrop") closeModal(); };
   document.body.onclick = e => { if (!e.target.closest("#navDrawer") && !e.target.closest("#menuBtn")) document.getElementById("navDrawer").classList.add("hidden"); if (STATE.plusOpen && !e.target.closest(".plus-menu") && !e.target.closest(".round-btn")) { STATE.plusOpen = null; render(); } };
-  if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js?v=17").catch(() => {});
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js?v=18").catch(() => {});
   render(); syncNow(false);
 }
 initUI();
