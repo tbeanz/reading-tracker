@@ -1,5 +1,4 @@
 {
-  "name": "ReadTrack",
   "short_name": "ReadTrack",
   "start_url": "./index.html",
   "display": "standalone",
