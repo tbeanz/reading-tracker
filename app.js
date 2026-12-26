@@ -1,291 +1,278 @@
+const API_URL = "https://google.com" +
+  "AKfycbw7n1e9DtQuqQrmGoWGF8zr3WgNAtmgL6TwJpHLUhOoA1iEsmhWIRNf43tkrL74rPnK/exec";
 const API_KEY = "28100cb35c5d457691ca4f549b240d27";
-const STATE = { tab: "reading", bookSub: "reading", profile: localStorage.getItem("rt_profile") || "taylor", url: localStorage.getItem("rt_webapp_url") || "", data: { fics: [], books: [], logs: [], quotes: [], notes: [], down: [] }, chapters: {}, series: {}, searchOpen: false, filterOpen: false, q: "", sort: "default", chip: "ALL", fandom: "", ship: "", dateMode: {}, expanded: {}, tagOpen: { g1: false, g2: false }, plusOpen: null, detailRef: null, detailTab: "summary", listIdx: null, listIdx: null, queue: JSON.parse(localStorage.getItem("rt_queue") || "[]") };
-const BANNERS = [ { k: "doctor who", src: "./banners/doctor_who.jpg", pos: "center 48%" }, { k: "wynonna earp", src: "./banners/wynonna_earp.jpg", pos: "center 4%" }, { k: "stranger things", src: "./banners/stranger_things.jpg", pos: "center 52%" }, { k: "sense8", src: "./banners/sense8.jpg", pos: "center 36%" }, { k: "skins", src: "./banners/skins.jpg", pos: "center 22%" }, { k: "black mirror", src: "./banners/black_mirror.jpg", pos: "62% 52%" }, { k: "dimension 20", src: "./banners/dimension_20.jpg", pos: "center 45%" } ];
-function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
-function fmtDate(d) { const s = String(d || "").trim(), m = s.match(/^(\d{4})-(\d{2}-\d{2})/); return m ? m[2] + "-" + m[1].slice(2) : s; }
-function fmtMd(s) { return esc(s).replace(/\s*Anthology containing:\s*/gi, "<br><br><strong>Anthology containing:</strong><br>").replace(/(^|:\s*|\r?\n)\s*\*\*(.+?)\*\*/g, "$1<br><br><strong>$2</strong><br>").replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/^(<br>)+/, "").replace(/\*(.+?)\*/g, "<em>$1</em>").replace(/\*/g, "").replace(/\r?\n/g, "<br>"); }
-function fmtNum(n) { const v = Number(n) || 0; return v >= 1000 ? (v / 1000).toFixed(1).replace(/\.0$/, "") + "k" : String(v); }
-function normId(id) { const s = String(id || "").trim().replace(/^url:/i, "").replace(/^https?:\/\//i, "").replace(/\/+$/, "").toLowerCase(); return s; }
-function getBanner(item, isBook) { if (isBook) return { src: "./banners/books.jpg", pos: "center 58%" }; const fd = String(item.Fandom || "").toLowerCase(), hit = BANNERS.find(b => fd.includes(b.k)); return hit || { src: "./banners/stranger_things.jpg", pos: "center 40%" }; }
-function packTags(arr) { const rem = [...arr], out = []; let rowLen = 0; while (rem.length) { let i = rem.findIndex(t => rowLen + t.length + 3 <= 44); if (i < 0) { i = 0; rowLen = 0; } const pick = rem.splice(i, 1)[0]; out.push(pick); rowLen += pick.length + 3; if (rowLen >= 40) rowLen = 0; } return out; }
-function splitTags(raw) { const arr = String(raw || "").split(",").map(t => t.trim()).filter(Boolean), g1 = [], g2 = []; arr.forEach(t => { (/^[a-z]/.test(t) || /[.!?]/.test(t) ? g2 : g1).push(t); }); return { g1: packTags(g1), g2: packTags(g2), all: arr }; }
-function getFicChapters(fic) { return STATE.chapters[normId(fic.Identifiers)] || []; }
-function cleanLogField(v) { const s = String(v || "").trim(); return /^\d{4}-\d{2}-\d{2}/.test(s) ? "" : s; }
-function getCurrentPassLogs(item, isBook) { const id = isBook ? String(item["Book Id"] || "") : normId(item.Identifiers), logs = STATE.data.logs.filter(l => (isBook ? String(l["Book ID"] || "") : normId(l["Fic ID"])) === id); let sIdx = 0; logs.forEach((l, i) => { const t = String(l.Type || "").toLowerCase(); if (t.includes("reread") || t === "start") sIdx = i; }); return logs.slice(sIdx); }
-function getProgressInfo(item, isBook) { const logs = getCurrentPassLogs(item, isBook); if (isBook) { let lp = 0; logs.forEach(l => { lp += Number(l["Pages Read"]) || 0; }); const tp = Number(item["Number of Pages"]) || 0; return { maxCh: 0, loggedWords: 0, loggedPages: lp, pill: lp > 0 ? lp + "/" + (tp || "?") + "p" : "" }; } let maxCh = 0, loggedWords = 0; logs.forEach(l => { loggedWords += Number(cleanLogField(l["Words Logged"])) || 0; cleanLogField(l["Chapters Read"]).split(/[-,\s]+/).forEach(tok => { const n = parseInt(tok, 10); if (!isNaN(n) && n > maxCh) maxCh = n; }); }); const rawCh = String(item.Chapters || "").replace(/^'/, ""), totCh = rawCh.includes("/") ? rawCh.split("/")[1] : rawCh; return { maxCh, loggedWords, loggedPages: 0, pill: maxCh > 0 ? maxCh + "/" + (totCh || "?") : "" }; }
-function formatStatsPill(fic, hasProg, isWipTab) { const ss = String(fic["Short Status"] || ""), ok = ss.startsWith("\u2705"), zzz = ss.startsWith("\uD83D\uDE34"), emoji = isWipTab ? (zzz ? "\uD83D\uDE34" : "") : (ok ? "\u2705" : zzz ? "\uD83D\uDE34" : ""), rawCh = String(fic.Chapters || "").replace(/^'/, ""); let chDisp = rawCh; if (rawCh.includes("/")) { const [a, b] = rawCh.split("/"); chDisp = a === b ? a : rawCh; } const parts = [!hasProg && chDisp ? chDisp + "ch" : "", fic.Words ? (Number(fic.Words) >= 1000 ? fmtNum(fic.Words) : fic.Words + "w") : "", fic["Kobo Pages"] ? fic["Kobo Pages"] + "p" : ""].filter(Boolean).join(" \u00B7 "); return emoji && parts ? emoji + " " + parts : parts; }
-function datePillHtml(item, idx, isBook) { const key = (isBook ? "bk_" : "fc_") + idx, mode = STATE.dateMode[key] || "pub", raw = isBook ? (mode === "pub" ? (item["Date Started"] || item["Date Read"] || "") : (item["Date Read"] || item["Date Started"] || "")) : (mode === "pub" ? (item["Date Published"] || item["Date Updated"] || "") : (item["Date Updated"] || item["Date Published"] || "")), val = fmtDate(raw); const cls = mode === "upd" ? "pill purple tap" : "pill tap"; return val ? '<span class="' + cls + '" onclick="toggleDate(event,\'' + key + '\')">' + esc(val) + '</span>' : ""; }
-function toggleDate(ev, key) { if (ev) ev.stopPropagation(); STATE.dateMode[key] = (STATE.dateMode[key] || "pub") === "pub" ? "upd" : "pub"; render(); if (STATE.detailRef) openDetail(STATE.detailRef.idx, STATE.detailRef.isBook, STATE.detailTab); }
-function gradePillHtml(label, val, idx, field, isBook) { const v = String(val || "").trim(), cls = v === "Green" ? "g-green" : v === "Yellow" ? "g-yellow" : v === "Red" ? "g-red" : "", tap = idx != null ? 'tap" onclick="cycleGrade(' + idx + ',\'' + field + '\',' + isBook + ')' : ""; return '<span class="pill ' + cls + ' ' + tap + '">' + (v ? label : label + ": Set") + '</span>'; }
-function cycleGrade(idx, field, isBook) { const item = (isBook ? STATE.data.books : STATE.data.fics)[idx], order = ["", "Green", "Yellow", "Red"], next = order[(order.indexOf(String(item[field] || "")) + 1) % order.length]; item[field] = next; saveLocal(); if (isBook) queueAction({ action: "upsert", tab: "Books", keyCol: "Book Id", row: { "Book Id": item["Book Id"], [field]: next } }); else queueAction({ action: "upsert", tab: "Fics", keyCol: "Identifiers", row: { Identifiers: item.Identifiers, [field]: next } }); render(); if (STATE.detailRef && STATE.detailRef.idx === idx && STATE.detailRef.isBook === isBook) openDetail(idx, isBook, STATE.detailTab); }
-function renderActiveCard(item, idx, isBook, onHoldView) {
-  const ban = getBanner(item, isBook), needsUpd = !isBook && String(item["Needs Update"] || "").toLowerCase() === "yes", prog = getProgressInfo(item, isBook), key = (isBook ? "bk_" : "fc_") + idx, isOpen = !!STATE.expanded[key];
-  const tags = isBook ? { all: [] } : splitTags(item.Tags), chars = isBook ? [] : String(item.Characters || "").split(",").map(s => s.trim()).filter(Boolean), rels = isBook ? [] : String(item.Relationships || "").split(",").map(s => s.trim()).filter(Boolean);
-  const stats = isBook ? (!prog.pill && item["Number of Pages"] ? item["Number of Pages"] + "p" : "") : formatStatsPill(item, !!prog.pill, false), yrPub = isBook ? String(item["Year Published"] || "").trim() : "";
-  const actBtn = onHoldView ? '<button class="btn-pill sm" onclick="resumeItem(' + idx + ',' + isBook + ')">Resume</button>' : "";
-  return '<article class="card">' + (needsUpd ? '<div class="update-ribbon"></div>' : "") + '<div class="banner-actions">' + actBtn + '<button class="btn-pill sm" onclick="togglePlus(event,\'' + key + '\')">+</button><button class="btn-pill pink sm" onclick="openFinishModal(' + idx + ',' + isBook + ')">Finish</button>' + (STATE.plusOpen === key ? renderPlusMenu(idx, isBook) : "") + '</div><div class="banner-wrap"><img src="' + ban.src + '" style="object-position:' + ban.pos + '" alt=""></div><div class="title-box" onclick="openDetail(' + idx + ',' + isBook + ')"><div class="card-title">' + (String(item.Favorite || "").toLowerCase() === "yes" ? "\u2665 " : "") + esc(item.Title) + '</div><div class="card-sub">' + esc(item.Author) + '</div></div><div class="card-body"><div class="pill-row">' + (yrPub ? '<span class="pill">' + esc(yrPub) + '</span>' : "") + datePillHtml(item, idx, isBook) + (prog.pill ? '<span class="pill prog">' + esc(prog.pill) + '</span>' : "") + (stats ? '<span class="pill purple">' + esc(stats) + '</span>' : "") + (isBook && item.Genre ? '<span class="pill ship-pill">' + esc(item.Genre) + '</span>' : "") + '</div>' + (!isBook ? '<div class="pill-row">' + (item.Rated ? '<span class="pill">' + esc(item.Rated) + '</span>' : "") + (item.Ship ? '<span class="pill ship-pill">' + esc(item.Ship) + '</span>' : "") + '<button class="expand-btn" onclick="toggleExpand(\'' + key + '\')">' + (isOpen ? "\u25B2" : "\u25BC") + '</button></div>' : "") + (isOpen && !isBook ? '<div class="expand-panel"><button class="btn-pill soft sm" onclick="openListPopup(' + idx + ',\'tags\')">Tags (' + tags.all.length + ')</button><button class="btn-pill soft sm" onclick="openListPopup(' + idx + ',\'chars\')">Characters (' + chars.length + ')</button><button class="btn-pill soft sm" onclick="openListPopup(' + idx + ',\'rels\')">Relationships (' + rels.length + ')</button></div>' : "") + '</div></article>';
+const BANNERS = [
+  { k: "doctor who", src: "./banners/doctor_who.jpg", pos: "center 48%", cls: "fan-dw" },
+  { k: "wynonna earp", src: "./banners/wynonna_earp.jpg", pos: "center 4%", cls: "fan-we" },
+  { k: "stranger things", src: "./banners/stranger_things.jpg", pos: "center 100%", cls: "fan-st" },
+  { k: "sense8", src: "./banners/sense8.jpg", pos: "center 36%", cls: "fan-s8" },
+  { k: "skins", src: "./banners/skins.jpg", pos: "center 22%", cls: "fan-sk" },
+  { k: "black mirror", src: "./banners/black_mirror.jpg", pos: "62% 52%", cls: "fan-bm" },
+  { k: "dimension 20", src: "./banners/dimension_20.jpg", pos: "center 45%", cls: "" }
+];
+const BOOK_BANNER = { src: "./banners/books.jpg", pos: "center 82%", cls: "fan-bk" };
+const initUser = localStorage.getItem("rt_user") || localStorage.getItem("rt_profile") || "taylor";
+const initDataRaw = localStorage.getItem("rt_data_v15_" + initUser) ||
+  localStorage.getItem("rt_data_" + initUser) ||
+  '{"fics":[],"books":[],"logs":[],"quotes":[],"notes":[],"down":[]}';
+let STATE = {
+  user: initUser, url: localStorage.getItem("rt_webapp_url") || API_URL,
+  tab: "reading", search: "", sort: "upd_desc", filterFandom: "", filterRating: "",
+  dateModes: {}, expanded: {}, detail: null, dMenu: false, accOpen: {},
+  data: JSON.parse(initDataRaw), chapters: {},
+  queue: JSON.parse(localStorage.getItem("rt_queue_v15") || localStorage.getItem("rt_queue") || "[]")
+};
+function normId(v) {
+  return String(v || "").trim().replace(/^url:/i, "").replace(/^https?:\/\//i, "").replace(/\/+$/, "").toLowerCase();
 }
-function renderPlusMenu(idx, isBook) { const chBtn = !isBook ? '<button onclick="closePlus();openLogChapterModal(' + idx + ')">+ Log Ch.</button>' : '<button onclick="closePlus();openLogPagesModal(' + idx + ')">+ Log Pg.</button>'; return '<div class="plus-menu" onclick="event.stopPropagation()">' + chBtn + '<button onclick="closePlus();openQuoteModal(' + idx + ',' + isBook + ')">+ Quote</button><button onclick="closePlus();openNoteModal(' + idx + ',' + isBook + ')">+ Note</button></div>'; }
-function togglePlus(ev, id) { ev.stopPropagation(); STATE.plusOpen = STATE.plusOpen === id ? null : id; if (STATE.detailRef && (id === "det_plus" || id === "det_more")) openDetail(STATE.detailRef.idx, STATE.detailRef.isBook, STATE.detailTab); else render(); }
-function closePlus() { STATE.plusOpen = null; }
-function toggleExpand(key) { STATE.expanded[key] = !STATE.expanded[key]; render(); }
-function renderCompactCard(item, idx, mode) {
-  const needsUpd = String(item["Needs Update"] || "").toLowerCase() === "yes", key = "cmp_" + idx, isOpen = !!STATE.expanded[key];
-  const tags = splitTags(item.Tags), chars = String(item.Characters || "").split(",").map(s => s.trim()).filter(Boolean), rels = String(item.Relationships || "").split(",").map(s => s.trim()).filter(Boolean);
-  const stats = formatStatsPill(item, false, mode === "wip"), actLabel = mode === "rtd" ? "+ Reread" : "+ Start", actFn = mode === "rtd" ? "startReread(" + idx + ",false)" : "startReading(" + idx + ",false)";
-  return '<article class="card compact-card">' + (needsUpd ? '<div class="update-ribbon"></div>' : "") + '<div class="cmp-head"><div class="cmp-pill" onclick="openDetail(' + idx + ',false)"><div class="card-title">' + (String(item.Favorite || "").toLowerCase() === "yes" ? "\u2665 " : "") + esc(item.Title) + '</div><div class="card-sub">' + esc(item.Author) + '</div></div><button class="btn-pill pink sm cmp-act" onclick="' + actFn + '">' + actLabel + '</button></div><div class="pill-row">' + datePillHtml(item, idx, false) + (stats ? '<span class="pill purple">' + esc(stats) + '</span>' : "") + '</div><div class="pill-row rtd-row3">' + (item.Rated ? '<span class="pill">' + esc(item.Rated) + '</span>' : "") + (item.Ship ? '<span class="pill ship-pill">' + esc(item.Ship) + '</span>' : "") + (mode === "rtd" && item.W ? gradePillHtml("W", item.W, null, "W", false) : "") + (mode === "rtd" && item.C ? gradePillHtml("C", item.C, null, "C", false) : "") + '<button class="expand-btn" onclick="toggleExpand(\'' + key + '\')">' + (isOpen ? "\u25B2" : "\u25BC") + '</button></div>' + (isOpen ? '<div class="expand-panel"><button class="btn-pill soft sm" onclick="openListPopup(' + idx + ',\'tags\')">Tags (' + tags.all.length + ')</button><button class="btn-pill soft sm" onclick="openListPopup(' + idx + ',\'chars\')">Characters (' + chars.length + ')</button><button class="btn-pill soft sm" onclick="openListPopup(' + idx + ',\'rels\')">Relationships (' + rels.length + ')</button></div>' : "") + '</article>';
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "'" }[c]));
 }
-function toggleTagSec(sec) { STATE.tagOpen[sec] = !STATE.tagOpen[sec]; if (STATE.listIdx != null) openListPopup(STATE.listIdx, "tags"); }
-function openListPopup(idx, kind) { STATE.listIdx = idx; STATE.listIdx = idx;
-  const fromDet = STATE.detailRef && STATE.detailRef.idx === idx && !STATE.detailRef.isBook, f = STATE.data.fics[idx], modal = document.getElementById("modalContent");
-  modal.classList.add("auto-h"); let body = "", title = "";
-  if (kind === "tags") {
-    const t = splitTags(f.Tags); title = "Tags (" + t.all.length + ")";
-    const g1H = STATE.tagOpen.g1 ? '<div class="tag-grid">' + t.g1.map(x => '<span class="tag-chip">' + esc(x) + '</span>').join("") + '</div>' : "";
-    const g2H = STATE.tagOpen.g2 ? '<div class="tag-grid">' + t.g2.map(x => '<span class="tag-chip">' + esc(x) + '</span>').join("") + '</div>' : "";
-    body = (t.g1.length ? '<button class="tag-acc" onclick="toggleTagSec(\'g1\')"><span>Standard/Trope (' + t.g1.length + ')</span><span>' + (STATE.tagOpen.g1 ? "\u25B2" : "\u25BC") + '</span></button>' + g1H : "") + (t.g2.length ? '<div style="margin-top:6px"><button class="tag-acc" onclick="toggleTagSec(\'g2\')"><span>Author Commentary (' + t.g2.length + ')</span><span>' + (STATE.tagOpen.g2 ? "\u25B2" : "\u25BC") + '</span></button>' + g2H + '</div>' : "");
-  } else if (kind === "chars") {
-    const arr = String(f.Characters || "").split(",").map(s => s.trim()).filter(Boolean); title = "Characters (" + arr.length + ")";
-    body = '<div class="tag-grid">' + arr.map(x => '<span class="tag-chip">' + esc(x) + '</span>').join("") + '</div>';
-  } else {
-    const arr = String(f.Relationships || "").split(",").map(s => s.trim()).filter(Boolean); title = "Relationships (" + arr.length + ")";
-    body = '<div class="tag-grid">' + arr.map(x => '<span class="tag-chip">' + esc(x) + '</span>').join("") + '</div>';
+function fmtNum(n) {
+  const v = Number(n) || 0;
+  return v >= 1000 ? (v / 1000).toFixed(1).replace(/\.0$/, "") + "k" : String(v);
+}
+function fmtWords(n) { const v = Number(n) || 0; return v >= 1000 ? fmtNum(v) : v + "w"; }
+function fmtDate(d) {
+  if (!d) return "";
+  const s = String(d).trim(), m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return m ? `${m[2]}-${m[3]}-${m[1].slice(2)}` : s;
+}
+function getBanner(fandom, isBook) {
+  if (isBook) return BOOK_BANNER;
+  const f = String(fandom || "").toLowerCase();
+  return BANNERS.find(b => f.includes(b.k)) || BANNERS[2];
+}
+function formatStatsPill(fic, isWipTab) {
+  const st = String(fic["Short Status"] || "");
+  const ok = st.includes("✅"), zzz = st.includes("😴");
+  const emoji = isWipTab ? "😴" : (ok ? "✅" : zzz ? "😴" : "");
+  const rawCh = String(fic.Chapters || "").replace(/^'/, "");
+  let chDisp = rawCh;
+  if (rawCh.includes("/")) { const [a, b] = rawCh.split("/"); chDisp = a === b ? a : rawCh; }
+  const ch = chDisp ? chDisp + "ch" : "";
+  const wd = fic.Words ? fmtWords(fic.Words) : "";
+  const pg = fic["Kobo Pages"] ? fic["Kobo Pages"] + "p" : "";
+  const body = [ch, wd, pg].filter(Boolean).join(" • ");
+  return body ? `<span class="pill purple">${emoji ? emoji + " " : ""}${esc(body)}</span>` : "";
+}
+function renderDatePill(item, key, isBook) {
+  const mode = STATE.dateModes[key] || (isBook ? "read" : "pub");
+  const raw = isBook
+    ? (mode === "add" ? (item["Date Added"] || item["Year Published"]) : (item["Date Read"] || item["Date Started"] || item["Year Published"]))
+    : (mode === "upd" ? (item["Date Updated"] || item["Date Published"]) : (item["Date Published"] || item["Date Updated"]));
+  const val = fmtDate(raw), cls = (!isBook && mode === "upd") ? "pill purple tap" : "pill tap";
+  return val ? `<span class="${cls}" onclick="toggleDate(event,'${esc(key)}',${isBook})">${esc(val)}</span>` : "";
+}
+function toggleDate(e, key, isBook) {
+  e.stopPropagation();
+  const cur = STATE.dateModes[key] || (isBook ? "read" : "pub");
+  STATE.dateModes[key] = isBook ? (cur === "read" ? "add" : "read") : (cur === "pub" ? "upd" : "pub");
+  render();
+  if (STATE.detail) renderDetail();
+}
+function fmtMd(t) {
+  return esc(t || "")
+    .replace(/\s*Anthology containing:\s*/gi, "<br><br><strong>Anthology containing:</strong><br>")
+    .replace(/(^|:\s*|\r?\n)\s*\*\*(.+?)\*\*/g, "$1<br><br><strong>$2</strong><br>")
+    .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+    .replace(/^(<br>)+/, "").replace(/\*(.+?)\*/g, "<em>$1</em>").replace(/\*/g, "").replace(/\r?\n/g, "<br>");
+}
+function saveLocal() {
+  localStorage.setItem("rt_data_v15_" + STATE.user, JSON.stringify(STATE.data));
+  localStorage.setItem("rt_data_" + STATE.user, JSON.stringify(STATE.data));
+  localStorage.setItem("rt_queue_v15", JSON.stringify(STATE.queue));
+}
+function queueAction(act) { STATE.queue.push(act); saveLocal(); flushQueue(); }
+async function flushQueue() {
+  if (!STATE.queue.length || !STATE.url) return;
+  const pill = document.getElementById("syncPill");
+  if (pill) pill.textContent = "Syncing...";
+  while (STATE.queue.length) {
+    const item = STATE.queue[0];
+    try {
+      const res = await fetch(STATE.url, { method: "POST", body: JSON.stringify({ key: API_KEY, user: STATE.user, ...item }) });
+      const j = await res.json();
+      if (!j || !j.ok) break;
+      STATE.queue.shift(); saveLocal();
+    } catch { break; }
   }
-  const closeBtn = fromDet ? '<button class="btn-pill" onclick="openDetail(' + idx + ',false,\'' + (STATE.detailTab || "summary") + '\')">Back to Detail</button>' : '<button class="btn-pill" onclick="closeModal()">Close</button>';
-  modal.innerHTML = '<div class="d-body"><strong>' + title + '</strong><div style="margin-top:8px">' + body + '</div></div><div class="d-foot">' + closeBtn + '</div>';
-  document.getElementById("modalBackdrop").classList.remove("hidden");
+  if (pill) pill.textContent = STATE.queue.length ? `Queued (${STATE.queue.length})` : "Synced";
 }
-function openDetail(idx, isBook, tabName) {
-  STATE.detailRef = { idx, isBook }; STATE.detailTab = tabName || "summary";
-  const item = isBook ? STATE.data.books[idx] : STATE.data.fics[idx], ban = getBanner(item, isBook);
-  const st = isBook ? String(item["Exclusive Shelf"] || "") : String(item["Reading Status"] || "");
-  const isAct = isBook ? st === "currently-reading" : st === "Reading", isHold = isBook ? st === "on-hold" : st === "On Hold";
-  const needsUpd = !isBook && String(item["Needs Update"] || "").toLowerCase() === "yes", fav = String(item.Favorite || "").toLowerCase() === "yes";
-  const prog = getProgressInfo(item, isBook), stats = isBook ? (!prog.pill && item["Number of Pages"] ? item["Number of Pages"] + "p" : "") : formatStatsPill(item, !!prog.pill, st === "WIP");
-  const yrPub = isBook ? String(item["Year Published"] || "").trim() : "", ao3 = !isBook ? String(item.Identifiers || "").replace(/^url:/, "") : "";
-  const chs = isBook ? [] : getFicChapters(item), qts = STATE.data.quotes.filter(q => (isBook ? String(q["Book ID"]) === String(item["Book Id"]) : normId(q["Fic ID"]) === normId(item.Identifiers)));
-  const nts = STATE.data.notes.filter(n => (isBook ? String(n["Book ID"]) === String(item["Book Id"]) : normId(n["Fic ID"]) === normId(item.Identifiers))), lgs = STATE.data.logs.filter(l => (isBook ? String(l["Book ID"]) === String(item["Book Id"]) : normId(l["Fic ID"]) === normId(item.Identifiers)));
-  let moreItems = "";
-  if (isAct) moreItems += '<button onclick="closePlus();holdItem(' + idx + ',' + isBook + ')">On Hold</button><button onclick="closePlus();openFinishModal(' + idx + ',' + isBook + ')">Finish</button>';
-  else if (isHold) moreItems += '<button onclick="closePlus();resumeItem(' + idx + ',' + isBook + ')">Resume</button><button onclick="closePlus();openFinishModal(' + idx + ',' + isBook + ')">Finish</button>';
-  else if ((!isBook && st === "RTD") || (isBook && st === "read")) moreItems += '<button onclick="closePlus();startReread(' + idx + ',' + isBook + ')">Reread</button>';
-  else moreItems += '<button onclick="closePlus();startReading(' + idx + ',' + isBook + ')">Start Reading</button>';
-  moreItems += '<button onclick="closePlus();openPastReadModal(' + idx + ',' + isBook + ')">Log Past Read</button>'; if (ao3) moreItems += '<button onclick="closePlus();window.open(\'' + esc(ao3) + '\',\'_blank\')">Open AO3</button>';
-  if (!isBook) moreItems += '<button onclick="closePlus();toggleNeedsUpdate(' + idx + ')">Needs Update</button><button onclick="closePlus();sendToChar(' + idx + ')">Send to Char</button>';
-  const tabs = isBook ? [["summary", "Summary"], ["quotes", "Quotes (" + qts.length + ")"], ["notes", "Notes (" + nts.length + ")"], ["logs", "Logs (" + lgs.length + ")"]] : [["summary", "Summary"], ["chapters", "Chapters (" + chs.length + ")"], ["quotes", "Quotes (" + qts.length + ")"], ["notes", "Notes (" + nts.length + ")"], ["logs", "Logs (" + lgs.length + ")"]];
-  const modal = document.getElementById("modalContent"); modal.classList.remove("auto-h");
-  modal.innerHTML = (needsUpd ? '<div class="update-ribbon"></div>' : "") + '<div class="d-banner"><img src="' + ban.src + '" style="object-position:' + ban.pos + '" alt=""></div><div class="d-banner-actions"><button class="btn-pill sm" onclick="togglePlus(event,\'det_plus\')">+</button><button class="btn-pill sm ' + (fav ? "pink" : "") + '" onclick="toggleFav(' + idx + ',' + isBook + ')">\u2665</button>' + (STATE.plusOpen === "det_plus" ? renderPlusMenu(idx, isBook) : "") + '</div><div class="d-title-box"><div class="card-title">' + esc(item.Title) + '</div><div class="card-sub">' + esc(item.Author) + (item.Fandom ? " \u2022 " + esc(item.Fandom) : "") + '</div></div><div class="d-meta"><div class="pill-row">' + (yrPub ? '<span class="pill">' + esc(yrPub) + '</span>' : "") + datePillHtml(item, idx, isBook) + (stats ? '<span class="pill purple">' + esc(stats) + '</span>' : "") + (!isBook && item.Rated ? '<span class="pill">' + esc(item.Rated) + '</span>' : "") + (!isBook && item.Ship ? '<span class="pill ship-pill">' + esc(item.Ship) + '</span>' : "") + (isBook && item.Genre ? '<span class="pill ship-pill">' + esc(item.Genre) + '</span>' : "") + '</div><div class="pill-row" style="position:relative">' + (prog.pill ? '<span class="pill prog">' + esc(prog.pill) + '</span>' : "") + (!isBook ? gradePillHtml("W", item.W, idx, "W", false) + gradePillHtml("C", item.C, idx, "C", false) : "") + '<button class="btn-pill sm" style="margin-left:auto" onclick="togglePlus(event,\'det_more\')">\u22EF</button>' + (STATE.plusOpen === "det_more" ? '<div class="plus-menu" style="right:0" onclick="event.stopPropagation()">' + moreItems + '</div>' : "") + '</div></div><div class="d-tabs">' + tabs.map(([k, lbl]) => '<button class="d-tab ' + (STATE.detailTab === k ? "active" : "") + '" onclick="openDetail(' + idx + ',' + isBook + ',\'' + k + '\')">' + lbl + '</button>').join("") + '</div><div class="d-body">' + renderDetailBody(item, idx, isBook, STATE.detailTab, chs, qts, nts, lgs, prog.maxCh) + '</div><div class="d-foot"><button class="btn-pill" onclick="closeModal()">Close</button></div>';
-  document.getElementById("modalBackdrop").classList.remove("hidden");
+async function syncNow(manual) {
+  const pill = document.getElementById("syncPill");
+  if (pill) pill.textContent = "Syncing...";
+  try {
+    const r2 = await fetch("./chapters.json?v=15");
+    if (r2 && r2.ok) {
+      const j2 = await r2.json(), map = {};
+      (j2.chapters || []).forEach(c => { const k = normId(c[0]); if (k) (map[k] = map[k] || []).push(c); });
+      STATE.chapters = map;
+    }
+  } catch {}
+  await flushQueue();
+  try {
+    const r1 = await fetch(`${STATE.url}?key=${API_KEY}&user=${STATE.user}`);
+    const raw = await r1.json(), js = (raw && raw.data) ? raw.data : raw;
+    if (js && (js.fics || js.Fics)) {
+      STATE.data = { fics: js.fics || js.Fics || [], books: js.books || js.Books || [], logs: js.logs || js.Reading_Log || [], quotes: js.quotes || js.Quotes || [], notes: js.notes || js.Notes || [], down: js.down || js.Down || [] };
+      saveLocal();
+    }
+    if (pill) pill.textContent = "Synced";
+    render();
+  } catch { if (pill) pill.textContent = manual ? "Offline" : "Cached"; render(); }
 }
-function renderDetailBody(item, idx, isBook, tab, chs, qts, nts, lgs, maxCh) {
-  if (tab === "summary") {
-    if (isBook) { const info = [item.Genre ? "Genre: " + item.Genre : "", item["Date Started"] ? "Started: " + fmtDate(item["Date Started"]) : "", item["Date Read"] ? "Read: " + fmtDate(item["Date Read"]) : "", item.Notes || ""].filter(Boolean).join("\n\n"); return "<div>" + fmtMd(info || "No additional book details.") + "</div>"; }
-    const tags = splitTags(item.Tags), chars = String(item.Characters || "").split(",").map(s => s.trim()).filter(Boolean), rels = String(item.Relationships || "").split(",").map(s => s.trim()).filter(Boolean);
-    return '<div>' + fmtMd(item.Comments || "No summary.") + '</div><div class="pill-row" style="margin-top:8px"><button class="btn-pill soft sm" onclick="openListPopup(' + idx + ',\'tags\')">Tags (' + tags.all.length + ')</button><button class="btn-pill soft sm" onclick="openListPopup(' + idx + ',\'chars\')">Characters (' + chars.length + ')</button><button class="btn-pill soft sm" onclick="openListPopup(' + idx + ',\'rels\')">Relationships (' + rels.length + ')</button></div>';
-  }
-  if (tab === "chapters") {
-    if (!chs.length) return '<div class="empty" style="color:#6b6285">No chapters cataloged.</div>';
-    const isAnth = chs.some((x, i) => i > 0 && x[2] !== chs[0][2]); let lastPart = "";
-    return chs.map(c => { const num = Number(c[1]) || 0, partHead = isAnth && c[2] && c[2] !== lastPart ? '<div class="ch-part-head">' + esc(c[2]) + '</div>' : ""; if (c[2]) lastPart = c[2]; const done = num <= maxCh ? "\u2713 " : "", an = c[7] === "Yes" ? ' <span class="pill" style="padding:1px 5px;font-size:9px">AN</span>' : ""; return partHead + '<div class="ch-row" onclick="openLogChapterModal(' + idx + ',' + num + ')"><div>' + done + num + '. ' + esc(String(c[4] || "").replace(/^\d+\.\s*/, "")) + an + ' <span style="font-size:10px;color:#6b6285">\u2022 ' + esc(fmtDate(c[5])) + '</span></div><span class="pill purple">' + fmtNum(c[6]) + 'w</span></div>'; }).join("");
-  }
-  if (tab === "quotes") {
-    if (!qts.length) return '<div style="color:#6b6285">No quotes yet.</div>';
-    return qts.map(q => { const cleanQ = String(q.Quote || "").replace(/^["\u201C]+|["\u201D]+$/g, ""), meta = [String(q["Page or Chapter"] || "").replace(/\s*\u2014\s*/g, " \u2022 "), fmtDate(q["Date Added"])].filter(Boolean).join(" \u2022 "); return '<div style="padding:6px;background:#f4f1fc;border-radius:10px;margin-bottom:6px"><div style="font-size:10.5px;font-weight:700;color:#6b4ce6">' + esc(meta) + '</div><div style="margin-top:3px">"' + esc(cleanQ) + '"</div></div>'; }).join("");
-  }
-  if (tab === "notes") {
-    if (!nts.length) return '<div style="color:#6b6285">No notes yet.</div>';
-    return nts.map(n => '<div style="padding:6px;background:#f4f1fc;border-radius:10px;margin-bottom:6px"><div style="font-size:10.5px;font-weight:700;color:#6b4ce6">' + esc(fmtDate(n.Date)) + '</div><div style="margin-top:3px">' + esc(n.Note) + '</div></div>').join("");
-  }
-  if (!lgs.length) return '<div style="color:#6b6285">No reading logs yet.</div>';
-  return lgs.map(l => { const ds = fmtDate(l["Date Started"]), df = fmtDate(l["Date Finished"] || l["Local Date"]), dtTxt = [ds ? "Start Date: " + ds : "", df ? "Finish Date: " + df : ""].filter(Boolean).join(" \u2022 "), chC = cleanLogField(l["Chapters Read"]), wC = cleanLogField(l["Words Logged"]), pRaw = cleanLogField(l["Pages Read"]) || (isBook ? (cleanLogField(l["Pages Range"]) || (/^\d+-\d+$/.test(wC) ? wC : "")) : ""), pNum = pRaw.includes("-") ? pRaw.split("-").pop() : pRaw, det = [!isBook && chC ? "Ch: " + esc(chC) : "", pNum ? esc(pNum) + "p" : "", !isBook && Number(wC) > 0 ? (Number(wC) >= 1000 ? fmtNum(wC) : wC + "w") : ""].filter(Boolean).join(" \u2022 "); return '<div style="padding:6px;background:#f4f1fc;border-radius:10px;margin-bottom:6px"><div style="display:flex;justify-content:space-between;align-items:center"><strong>' + esc(dtTxt) + '</strong><button class="log-del" title="Delete log" onclick="deleteLog(\'' + esc(l["Log ID"] || "") + '\')">\u00D7</button></div>' + (det ? '<div style="font-size:11px;color:#5a5275;margin-top:2px">' + det + '</div>' : "") + '</div>'; }).join("");
+function toggleFav(idx, isBook) {
+  const item = (isBook ? STATE.data.books : STATE.data.fics)[idx];
+  if (!item) return;
+  item.Favorite = String(item.Favorite || "").toLowerCase() === "yes" ? "" : "Yes";
+  saveLocal();
+  queueAction({ action: "upsert", tab: isBook ? "Books" : "Fics", keyCol: isBook ? "Book Id" : "Identifiers", row: { [isBook ? "Book Id" : "Identifiers"]: isBook ? item["Book Id"] : item.Identifiers, Favorite: item.Favorite } });
+  render(); if (STATE.detail) renderDetail();
 }
-function deleteLog(logId) { if (!logId || !confirm("Delete this reading log entry?")) return; STATE.data.logs = STATE.data.logs.filter(l => String(l["Log ID"]) !== String(logId)); saveLocal(); queueAction({ action: "delete", tab: "Reading_Log", keyCol: "Log ID", keyVal: logId }); render(); if (STATE.detailRef) openDetail(STATE.detailRef.idx, STATE.detailRef.isBook, "logs"); }
-function todayStr() { return new Date().toISOString().slice(0, 10); }
-function openLogChapterModal(idx, preCh) {
-  const f = STATE.data.fics[idx], chs = getFicChapters(f), opts = chs.map(c => '<option value="' + c[1] + '" ' + (Number(c[1]) === Number(preCh) ? "selected" : "") + '>Ch ' + c[1] + ': ' + esc((c[2] ? c[2] + " - " : "") + String(c[4] || "").replace(/^\d+\.\s*/, "")) + ' (' + fmtNum(c[6]) + 'w)</option>').join(""), modal = document.getElementById("modalContent");
-  modal.classList.add("auto-h");
-  modal.innerHTML = '<div class="form-box"><strong>Log Ch. \u2014 ' + esc(f.Title) + '</strong>' + (chs.length ? '<label>From Chapter<select id="lcStart">' + opts + '</select></label><label>To Chapter (optional range)<select id="lcEnd"><option value="">Single chapter only</option>' + opts + '</select></label>' : "") + '<label>Or Pages Read (optional)<input id="lcPages" type="number" placeholder="e.g. 45"></label><label>Date<input id="lcDate" type="date" value="' + todayStr() + '"></label><div class="pill-row" style="justify-content:flex-end"><button class="btn-pill" onclick="closeModal()">Cancel</button><button class="btn-pill pink" onclick="submitLogChapter(' + idx + ')">Save Log</button></div></div>';
-  document.getElementById("modalBackdrop").classList.remove("hidden");
+function setStatus(idx, isBook, newSt) {
+  const item = (isBook ? STATE.data.books : STATE.data.fics)[idx];
+  if (!item) return;
+  const dt = new Date().toISOString().slice(0, 10), isStart = newSt === "Reading" || newSt === "currently-reading", isFin = newSt === "RTD" || newSt === "read";
+  if (isBook) { item["Exclusive Shelf"] = newSt; if (isStart) item["Date Started"] = dt; if (isFin) item["Date Read"] = dt; }
+  else { item["Reading Status"] = newSt; if (isStart) item["Date Started"] = dt; }
+  saveLocal();
+  queueAction({ action: "upsert", tab: isBook ? "Books" : "Fics", keyCol: isBook ? "Book Id" : "Identifiers", row: { [isBook ? "Book Id" : "Identifiers"]: isBook ? item["Book Id"] : item.Identifiers, [isBook ? "Exclusive Shelf" : "Reading Status"]: newSt, ...(isStart ? { "Date Started": dt } : {}), ...(isBook && isFin ? { "Date Read": dt } : {}) } });
+  render();
 }
-function submitLogChapter(idx) {
-  const f = STATE.data.fics[idx], chs = getFicChapters(f), sEl = document.getElementById("lcStart"), eEl = document.getElementById("lcEnd"), pages = Number(document.getElementById("lcPages").value) || 0;
-  let chRead = "", words = 0;
-  if (sEl && chs.length) { const s = Number(sEl.value), e = eEl && eEl.value ? Math.max(s, Number(eEl.value)) : s; chRead = e > s ? s + "-" + e : String(s); chs.forEach(c => { if (Number(c[1]) >= s && Number(c[1]) <= e) words += Number(c[6]) || 0; }); }
-  const dt = document.getElementById("lcDate").value || todayStr(), row = { "Log ID": "log_" + Date.now(), "Fic ID": f.Identifiers, "Book ID": "", Type: "Chapter", "Date Started": String(f["Date Started"] || "").slice(0, 10) || dt, "Date Finished": dt, "Words Logged": words, "Pages Range": "", "Pages Read": pages || "", "Chapters Read": chRead, "Kobo Settings": "", "Send to Char?": "", "Timestamp UTC": new Date().toISOString(), "Local Date": dt };
-  STATE.data.logs.push(row); saveLocal(); queueAction({ action: "upsert", tab: "Reading_Log", keyCol: "Log ID", row }); closeModal(); render();
+function cycleGrade(idx, field) {
+  const f = STATE.data.fics[idx], order = ["", "Green", "Yellow", "Red"];
+  if (!f) return;
+  f[field] = order[(order.indexOf(String(f[field] || "")) + 1) % order.length];
+  saveLocal();
+  queueAction({ action: "upsert", tab: "Fics", keyCol: "Identifiers", row: { Identifiers: f.Identifiers, [field]: f[field] } });
+  renderDetail();
 }
-function openLogPagesModal(idx) {
-  const b = STATE.data.books[idx], modal = document.getElementById("modalContent"); modal.classList.add("auto-h");
-  modal.innerHTML = '<div class="form-box"><strong>Log Pg. \u2014 ' + esc(b.Title) + '</strong><label>Pages Read<input id="lpPages" type="number" placeholder="Pages read"></label><label>Date<input id="lpDate" type="date" value="' + todayStr() + '"></label><div class="pill-row" style="justify-content:flex-end"><button class="btn-pill" onclick="closeModal()">Cancel</button><button class="btn-pill pink" onclick="submitLogPages(' + idx + ')">Save</button></div></div>';
-  document.getElementById("modalBackdrop").classList.remove("hidden");
+function gPill(lbl, val, idx, field) {
+  const v = String(val || "").trim();
+  const c = v === "Green" ? "g-green" : v === "Yellow" ? "g-yellow" : v === "Red" ? "g-red" : "";
+  const tap = idx != null ? ` tap" onclick="cycleGrade(${idx},'${field}')` : `"`;
+  return `<span class="pill ${c}${tap}>${v ? esc(lbl) : esc(lbl) + ": Set"}</span>`;
 }
-function submitLogPages(idx) {
-  const b = STATE.data.books[idx], pages = Number(document.getElementById("lpPages").value) || 0, dt = document.getElementById("lpDate").value || todayStr();
-  const row = { "Log ID": "log_" + Date.now(), "Fic ID": "", "Book ID": b["Book Id"], Type: "Pages", "Date Started": String(b["Date Started"] || "").slice(0, 10) || dt, "Date Finished": dt, "Words Logged": "", "Pages Range": "", "Pages Read": pages, "Chapters Read": "", "Kobo Settings": "", "Send to Char?": "", "Timestamp UTC": new Date().toISOString(), "Local Date": dt };
-  STATE.data.logs.push(row); saveLocal(); queueAction({ action: "upsert", tab: "Reading_Log", keyCol: "Log ID", row }); closeModal(); render();
+function renderReadingCard(item, idx, isBook) {
+  const b = getBanner(item.Fandom, isBook), fav = String(item.Favorite || "").toLowerCase() === "yes";
+  const key = (isBook ? "b_" : "f_") + idx;
+  const stats = isBook ? (item["Number of Pages"] ? `<span class="pill purple">${esc(item["Number of Pages"])}p</span>` : "") : formatStatsPill(item, false);
+  const sub = isBook ? esc(item.Author) : `${esc(item.Author)} • ${esc(item.Fandom)}`;
+  const meta2 = isBook
+    ? `${item.Genre ? `<span class="pill">${esc(item.Genre)}</span>` : ""}`
+    : `${item.Rated ? `<span class="pill">${esc(item.Rated)}</span>` : ""}${item.Ship ? `<span class="pill">${esc(item.Ship)}</span>` : ""}`;
+  return `<div class="card"><div class="banner-wrap"><img src="${b.src}" style="object-position:${b.pos}" /><div class="banner-actions"><button class="round-btn" onclick="openQuickLog(${idx},${isBook})">+</button><button class="round-btn ${fav ? "fav-on" : ""}" onclick="toggleFav(${idx},${isBook})">♥</button></div></div><div class="title-box" onclick="openDetail(${idx},${isBook})"><div class="card-title">${esc(item.Title)}</div><div class="card-sub">${sub}</div></div><div class="card-body"><div class="pill-row">${renderDatePill(item, key, isBook)}${stats}<button class="btn-pill pink sm" style="margin-left:auto" onclick="openFinish(${idx},${isBook})">Finish</button></div><div class="pill-row">${meta2}</div></div></div>`;
 }
-function openQuoteModal(idx, isBook) {
-  const item = isBook ? STATE.data.books[idx] : STATE.data.fics[idx], chs = isBook ? [] : getFicChapters(item), chars = isBook ? [] : String(item.Characters || "").split(",").map(s => s.trim()).filter(Boolean);
-  const chSel = chs.length ? '<select id="qChap"><option value="">No specific chapter</option>' + chs.map(c => '<option value="Ch. ' + c[1] + ' (' + esc(c[4]) + ')">Ch. ' + c[1] + ': ' + esc(String(c[4] || "").replace(/^\d+\.\s*/, "")) + '</option>').join("") + '</select>' : '<input id="qChap" placeholder="Page or Chapter (optional)">';
-  const charPick = !isBook && chars.length ? '<div style="font-size:12px;font-weight:700">Speaker / Character</div><div class="char-grid"><label class="char-opt"><input type="checkbox" id="qNone" onchange="toggleQNone(this)"><span>None / Narration</span></label>' + chars.map(c => '<label class="char-opt"><input type="checkbox" class="qChar" value="' + esc(c) + '" onchange="uncheckQNone()"><span>' + esc(c) + '</span></label>').join("") + '</div>' : (isBook ? '<input id="qSpeaker" placeholder="Speaker / Character (optional)">' : "");
-  const modal = document.getElementById("modalContent"); modal.classList.add("auto-h");
-  modal.innerHTML = '<div class="form-box"><strong>Add Quote</strong>' + chSel + charPick + '<textarea id="qText" rows="3" placeholder="Paste or type quote..."></textarea><label>Date<input id="qDate" type="date" value="' + todayStr() + '"></label><div class="pill-row" style="justify-content:flex-end"><button class="btn-pill" onclick="closeModal()">Cancel</button><button class="btn-pill pink" onclick="submitQuote(' + idx + ',' + isBook + ')">Save Quote</button></div></div>';
-  document.getElementById("modalBackdrop").classList.remove("hidden");
+function renderCompactCard(item, idx, isBook) {
+  const b = getBanner(item.Fandom, isBook), fav = String(item.Favorite || "").toLowerCase() === "yes";
+  const key = (isBook ? "b_" : "f_") + idx, isWip = !isBook && STATE.tab === "wip", isRtd = !isBook && STATE.tab === "rtd";
+  const actLbl = isBook ? (String(item["Exclusive Shelf"] || "").toLowerCase() === "read" ? "+ Reread" : "+ Start") : (isRtd ? "+ Reread" : "+ Start");
+  const nextSt = isBook ? "currently-reading" : "Reading";
+  const stats = isBook ? (item["Number of Pages"] ? `<span class="pill purple">${esc(item["Number of Pages"])}p</span>` : "") : formatStatsPill(item, isWip);
+  const row3 = isBook
+    ? `${item.Genre ? `<span class="pill">${esc(item.Genre)}</span>` : ""}${item["Year Published"] ? `<span class="pill">${esc(item["Year Published"])}</span>` : ""}`
+    : `${item.Rated ? `<span class="pill">${esc(item.Rated)}</span>` : ""}${item.Ship ? `<span class="pill">${esc(item.Ship)}</span>` : ""}`;
+  const exp = !!STATE.expanded[key], sumTxt = isBook ? (item.Notes || "No notes.") : fmtMd(item.Comments || "No summary.");
+  return `<div class="card compact-card ${b.cls}"><div class="cmp-band"><div class="c-title" onclick="openDetail(${idx},${isBook})">${fav ? "♥ " : ""}${esc(item.Title)}</div><button class="btn-pill pink sm" onclick="setStatus(${idx},${isBook},'${nextSt}')">${actLbl}</button></div><div class="cmp-inner"><div class="pill-row"><span class="pill author-pill">${esc(item.Author)}</span>${renderDatePill(item, key, isBook)}${stats}</div><div class="pill-row">${row3}<button class="exp-btn" onclick="STATE.expanded['${key}']=!STATE.expanded['${key}'];render()">${exp ? "▲" : "▼"}</button></div>${exp ? `<div class="exp-box">${sumTxt}</div>` : ""}</div></div>`;
 }
-function toggleQNone(el) { if (el.checked) document.querySelectorAll(".qChar").forEach(c => { c.checked = false; }); }
-function uncheckQNone() { const n = document.getElementById("qNone"); if (n) n.checked = false; }
-function submitQuote(idx, isBook) {
-  const item = isBook ? STATE.data.books[idx] : STATE.data.fics[idx], txt = document.getElementById("qText").value.trim(); if (!txt) return;
-  const chVal = document.getElementById("qChap").value.trim(); let spk = "";
-  if (isBook) spk = (document.getElementById("qSpeaker")?.value || "").trim();
-  else if (document.getElementById("qNone")?.checked) spk = "None / Narration";
-  else spk = Array.from(document.querySelectorAll(".qChar:checked")).map(c => c.value).join(", ");
-  const loc = [chVal, spk].filter(Boolean).join(" \u2014 "), dt = document.getElementById("qDate").value || todayStr();
-  const row = { "Quote ID": "qt_" + Date.now(), "Fic ID": isBook ? "" : item.Identifiers, "Book ID": isBook ? item["Book Id"] : "", Quote: txt, "Page or Chapter": loc, "Date Added": dt };
-  STATE.data.quotes.push(row); saveLocal(); queueAction({ action: "upsert", tab: "Quotes", keyCol: "Quote ID", row }); closeModal(); if (STATE.detailRef) openDetail(idx, isBook, "quotes");
-}
-function openNoteModal(idx, isBook) {
-  const item = isBook ? STATE.data.books[idx] : STATE.data.fics[idx], chs = isBook ? [] : getFicChapters(item), chSel = chs.length ? '<select id="nChap"><option value="">General note</option>' + chs.map(c => '<option value="Ch. ' + c[1] + '">Ch. ' + c[1] + ': ' + esc(String(c[4] || "").replace(/^\d+\.\s*/, "")) + '</option>').join("") + '</select>' : "";
-  const modal = document.getElementById("modalContent"); modal.classList.add("auto-h");
-  modal.innerHTML = '<div class="form-box"><strong>Add Note</strong>' + chSel + '<textarea id="nText" rows="3" placeholder="Write your note..."></textarea><label>Date<input id="nDate" type="date" value="' + todayStr() + '"></label><div class="pill-row" style="justify-content:flex-end"><button class="btn-pill" onclick="closeModal()">Cancel</button><button class="btn-pill pink" onclick="submitNote(' + idx + ',' + isBook + ')">Save Note</button></div></div>';
-  document.getElementById("modalBackdrop").classList.remove("hidden");
-}
-function submitNote(idx, isBook) {
-  const item = isBook ? STATE.data.books[idx] : STATE.data.fics[idx], raw = document.getElementById("nText").value.trim(); if (!raw) return;
-  const chVal = (document.getElementById("nChap")?.value || "").trim(), dt = document.getElementById("nDate").value || todayStr();
-  const row = { "Note ID": "nt_" + Date.now(), "Fic ID": isBook ? "" : item.Identifiers, "Book ID": isBook ? item["Book Id"] : "", Date: dt, Note: chVal ? "[" + chVal + "] " + raw : raw };
-  STATE.data.notes.push(row); saveLocal(); queueAction({ action: "upsert", tab: "Notes", keyCol: "Note ID", row }); closeModal(); if (STATE.detailRef) openDetail(idx, isBook, "notes");
-}
-function openFinishModal(idx, isBook) {
-  const item = isBook ? STATE.data.books[idx] : STATE.data.fics[idx], prog = getProgressInfo(item, isBook), remW = Math.max(0, (Number(item.Words) || 0) - prog.loggedWords);
-  const gOpts = ["", "Green", "Yellow", "Red"], wSel = gOpts.map(v => '<option value="' + v + '" ' + (item.W === v ? "selected" : "") + '>' + (v || "Not set") + '</option>').join(""), cSel = gOpts.map(v => '<option value="' + v + '" ' + (item.C === v ? "selected" : "") + '>' + (v || "Not set") + '</option>').join("");
-  const fav = String(item.Favorite || "").toLowerCase() === "yes", modal = document.getElementById("modalContent"); modal.classList.add("auto-h");
-  modal.innerHTML = '<div class="form-box"><strong>Finish \u2014 ' + esc(item.Title) + '</strong>' + (!isBook ? '<div style="font-size:11.5px;color:#5a5275">Remaining words to log: <strong>' + remW.toLocaleString() + 'w</strong></div><div class="sf-grid"><label>Writing [W]<select id="finW">' + wSel + '</select></label><label>Content [C]<select id="finC">' + cSel + '</select></label></div>' : '<label class="char-opt"><input type="checkbox" id="finFav" ' + (fav ? "checked" : "") + '><span>Mark Favorite (\u2665)</span></label>') + '<label>Finish Date<input id="finDate" type="date" value="' + todayStr() + '"></label><div class="pill-row" style="justify-content:flex-end"><button class="btn-pill" onclick="closeModal()">Cancel</button><button class="btn-pill pink" onclick="submitFinish(' + idx + ',' + isBook + ',' + remW + ')">Confirm Finish</button></div></div>';
-  document.getElementById("modalBackdrop").classList.remove("hidden");
-}
-function submitFinish(idx, isBook, remW) {
-  const item = isBook ? STATE.data.books[idx] : STATE.data.fics[idx], dt = document.getElementById("finDate").value || todayStr();
-  if (isBook) { const fVal = document.getElementById("finFav")?.checked ? "Yes" : ""; item["Exclusive Shelf"] = "read"; item["Date Read"] = dt; item.Favorite = fVal; queueAction({ action: "upsert", tab: "Books", keyCol: "Book Id", row: { "Book Id": item["Book Id"], "Exclusive Shelf": "read", "Date Read": dt, Favorite: fVal } }); }
-  else { const w = document.getElementById("finW").value, c = document.getElementById("finC").value; item["Reading Status"] = "RTD"; item.W = w; item.C = c; queueAction({ action: "upsert", tab: "Fics", keyCol: "Identifiers", row: { Identifiers: item.Identifiers, "Reading Status": "RTD", W: w, C: c } }); }
-  const logRow = { "Log ID": "log_" + Date.now(), "Fic ID": isBook ? "" : item.Identifiers, "Book ID": isBook ? item["Book Id"] : "", Type: "Finish", "Date Started": String(item["Date Started"] || "").slice(0, 10) || dt, "Date Finished": dt, "Words Logged": isBook ? "" : remW, "Pages Range": "", "Pages Read": isBook ? (item["Number of Pages"] || "") : (item["Kobo Pages"] || ""), "Chapters Read": isBook ? "" : String(item.Chapters || "").replace(/^'/, ""), "Kobo Settings": "", "Send to Char?": "", "Timestamp UTC": new Date().toISOString(), "Local Date": dt };
-  STATE.data.logs.push(logRow); saveLocal(); queueAction({ action: "upsert", tab: "Reading_Log", keyCol: "Log ID", row: logRow }); closeModal(); render();
-}
-function holdItem(idx, isBook) {
-  const item = isBook ? STATE.data.books[idx] : STATE.data.fics[idx];
-  if (isBook) { item["Exclusive Shelf"] = "on-hold"; queueAction({ action: "upsert", tab: "Books", keyCol: "Book Id", row: { "Book Id": item["Book Id"], "Exclusive Shelf": "on-hold" } }); }
-  else { item["Reading Status"] = "On Hold"; queueAction({ action: "upsert", tab: "Fics", keyCol: "Identifiers", row: { Identifiers: item.Identifiers, "Reading Status": "On Hold" } }); }
-  saveLocal(); closeModal(); render();
-}
-function resumeItem(idx, isBook) {
-  const item = isBook ? STATE.data.books[idx] : STATE.data.fics[idx]; if (!confirm('Resume "' + item.Title + '"?')) return;
-  if (isBook) { item["Exclusive Shelf"] = "currently-reading"; queueAction({ action: "upsert", tab: "Books", keyCol: "Book Id", row: { "Book Id": item["Book Id"], "Exclusive Shelf": "currently-reading" } }); }
-  else { item["Reading Status"] = "Reading"; queueAction({ action: "upsert", tab: "Fics", keyCol: "Identifiers", row: { Identifiers: item.Identifiers, "Reading Status": "Reading" } }); }
-  saveLocal(); closeModal(); render();
-}
-function startReading(idx, isBook) {
-  const item = isBook ? STATE.data.books[idx] : STATE.data.fics[idx]; if (!confirm('Start reading "' + item.Title + '"?')) return;
-  const dt = todayStr();
-  if (isBook) { item["Exclusive Shelf"] = "currently-reading"; item["Date Started"] = dt; queueAction({ action: "upsert", tab: "Books", keyCol: "Book Id", row: { "Book Id": item["Book Id"], "Exclusive Shelf": "currently-reading", "Date Started": dt } }); }
-  else { item["Reading Status"] = "Reading"; item["Date Started"] = dt; queueAction({ action: "upsert", tab: "Fics", keyCol: "Identifiers", row: { Identifiers: item.Identifiers, "Reading Status": "Reading", "Date Started": dt } }); }
-  const logRow = { "Log ID": "log_" + Date.now(), "Fic ID": isBook ? "" : item.Identifiers, "Book ID": isBook ? item["Book Id"] : "", Type: "Start", "Date Started": dt, "Date Finished": "", "Words Logged": 0, "Pages Range": "", "Pages Read": "", "Chapters Read": "", "Kobo Settings": "", "Send to Char?": "", "Timestamp UTC": new Date().toISOString(), "Local Date": dt };
-  STATE.data.logs.push(logRow); saveLocal(); queueAction({ action: "upsert", tab: "Reading_Log", keyCol: "Log ID", row: logRow }); closeModal(); render();
-}
-function startReread(idx, isBook) {
-  const item = isBook ? STATE.data.books[idx] : STATE.data.fics[idx]; if (!confirm('Start reread of "' + item.Title + '"?')) return;
-  const dt = todayStr();
-  if (isBook) { item["Exclusive Shelf"] = "currently-reading"; item["Date Started"] = dt; queueAction({ action: "upsert", tab: "Books", keyCol: "Book Id", row: { "Book Id": item["Book Id"], "Exclusive Shelf": "currently-reading", "Date Started": dt } }); }
-  else { item["Reading Status"] = "Reading"; item["Date Started"] = dt; queueAction({ action: "upsert", tab: "Fics", keyCol: "Identifiers", row: { Identifiers: item.Identifiers, "Reading Status": "Reading", "Date Started": dt } }); }
-  const logRow = { "Log ID": "log_" + Date.now(), "Fic ID": isBook ? "" : item.Identifiers, "Book ID": isBook ? item["Book Id"] : "", Type: "Reread", "Date Started": dt, "Date Finished": "", "Words Logged": 0, "Pages Range": "", "Pages Read": "", "Chapters Read": "", "Kobo Settings": "", "Send to Char?": "", "Timestamp UTC": new Date().toISOString(), "Local Date": dt };
-  STATE.data.logs.push(logRow); saveLocal(); queueAction({ action: "upsert", tab: "Reading_Log", keyCol: "Log ID", row: logRow }); closeModal(); render();
-}
-function toggleFav(idx, isBook) { const item = isBook ? STATE.data.books[idx] : STATE.data.fics[idx], next = String(item.Favorite || "").toLowerCase() === "yes" ? "" : "Yes"; item.Favorite = next; saveLocal(); if (isBook) queueAction({ action: "upsert", tab: "Books", keyCol: "Book Id", row: { "Book Id": item["Book Id"], Favorite: next } }); else queueAction({ action: "upsert", tab: "Fics", keyCol: "Identifiers", row: { Identifiers: item.Identifiers, Favorite: next } }); render(); if (STATE.detailRef) openDetail(idx, isBook, STATE.detailTab); }
-function toggleNeedsUpdate(idx) { const f = STATE.data.fics[idx], next = String(f["Needs Update"] || "").toLowerCase() === "yes" ? "" : "Yes"; f["Needs Update"] = next; saveLocal(); queueAction({ action: "upsert", tab: "Fics", keyCol: "Identifiers", row: { Identifiers: f.Identifiers, "Needs Update": next } }); render(); if (STATE.detailRef) openDetail(idx, false, STATE.detailTab); }
-function sendToChar(idx) { queueAction({ action: "sendToChar", fic: STATE.data.fics[idx] }); alert("Sent to Char TBR."); }
-function renderSortFilter() {
-  const box = document.getElementById("sortFilterBox"), fandoms = [...new Set(STATE.data.fics.map(f => f.Fandom).filter(Boolean))].sort(), ships = [...new Set(STATE.data.fics.map(f => f.Ship).filter(Boolean))].sort(), chips = ["ALL", "Needs Update", "Favorites", "On Kobo"];
-  box.innerHTML = '<div class="sf-grid"><select onchange="STATE.sort=this.value;render()"><option value="default" ' + (STATE.sort === "default" ? "selected" : "") + '>Sort: Default</option><option value="upd" ' + (STATE.sort === "upd" ? "selected" : "") + '>Date Updated</option><option value="pub" ' + (STATE.sort === "pub" ? "selected" : "") + '>Date Published</option><option value="w_desc" ' + (STATE.sort === "w_desc" ? "selected" : "") + '>Words (Longest)</option><option value="w_asc" ' + (STATE.sort === "w_asc" ? "selected" : "") + '>Words (Shortest)</option><option value="title" ' + (STATE.sort === "title" ? "selected" : "") + '>Title (A\u2013Z)</option><option value="author" ' + (STATE.sort === "author" ? "selected" : "") + '>Author (A\u2013Z)</option></select><select onchange="STATE.fandom=this.value;render()"><option value="">All Fandoms</option>' + fandoms.map(fd => '<option value="' + esc(fd) + '" ' + (STATE.fandom === fd ? "selected" : "") + '>' + esc(fd) + '</option>').join("") + '</select></div><select onchange="STATE.ship=this.value;render()"><option value="">All Ships</option>' + ships.map(sh => '<option value="' + esc(sh) + '" ' + (STATE.ship === sh ? "selected" : "") + '>' + esc(sh) + '</option>').join("") + '</select><div class="chip-row">' + chips.map(c => '<button class="chip ' + (STATE.chip === c ? "active" : "") + '" onclick="STATE.chip=\'' + c + '\';renderSortFilter();render()">' + c + '</button>').join("") + '</div>';
-}
-function filterAndSortFics(list) {
-  const q = STATE.q.trim().toLowerCase();
-  const out = list.filter(({ item }) => { if (q && ![item.Title, item.Author, item.Fandom, item.Ship, item.Tags, item.Characters].join(" ").toLowerCase().includes(q)) return false; if (STATE.fandom && item.Fandom !== STATE.fandom) return false; if (STATE.ship && item.Ship !== STATE.ship) return false; if (STATE.chip === "Needs Update" && String(item["Needs Update"] || "").toLowerCase() !== "yes") return false; if (STATE.chip === "Favorites" && String(item.Favorite || "").toLowerCase() !== "yes") return false; if (STATE.chip === "On Kobo" && String(item["On Kobo"] || "").toLowerCase() !== "yes") return false; return true; });
-  if (STATE.sort === "upd") out.sort((a, b) => String(b.item["Date Updated"] || "").localeCompare(String(a.item["Date Updated"] || "")));
-  if (STATE.sort === "pub") out.sort((a, b) => String(b.item["Date Published"] || "").localeCompare(String(a.item["Date Published"] || "")));
-  if (STATE.sort === "w_desc") out.sort((a, b) => (Number(b.item.Words) || 0) - (Number(a.item.Words) || 0));
-  if (STATE.sort === "w_asc") out.sort((a, b) => (Number(a.item.Words) || 0) - (Number(b.item.Words) || 0)); if (STATE.sort === "title") out.sort((a, b) => String(a.item.Title || "").replace(/^[^a-z0-9]+/i, "").localeCompare(String(b.item.Title || "").replace(/^[^a-z0-9]+/i, ""))); if (STATE.sort === "author") out.sort((a, b) => String(a.item.Author || "").localeCompare(String(b.item.Author || "")));
+function filterAndSort(list, isBook) {
+  const q = STATE.search.toLowerCase().trim();
+  let out = list.map((item, idx) => ({ item, idx })).filter(({ item }) => {
+    if (!isBook) {
+      const st = String(item["Reading Status"] || "").trim().toLowerCase();
+      if (STATE.tab === "reading" && st !== "reading") return false;
+      if (STATE.tab === "tbr" && st !== "tbr") return false;
+      if (STATE.tab === "wip" && st !== "wip") return false;
+      if (STATE.tab === "rtd" && st !== "rtd" && st !== "read") return false;
+      if (STATE.filterFandom && !String(item.Fandom || "").toLowerCase().includes(STATE.filterFandom.toLowerCase())) return false;
+    }
+    if (!q) return true;
+    return [item.Title, item.Author, item.Fandom, item.Ship, item.Tags, item.Genre].some(v => String(v || "").toLowerCase().includes(q));
+  });
+  const cleanT = s => String(s || "").replace(/^[^a-z0-9]+/i, "");
+  if (STATE.sort === "upd_desc") out.sort((a, b) => String(b.item["Date Updated"] || b.item["Date Read"] || "").localeCompare(String(a.item["Date Updated"] || a.item["Date Read"] || "")));
+  if (STATE.sort === "pub_desc") out.sort((a, b) => String(b.item["Date Published"] || b.item["Date Added"] || "").localeCompare(String(a.item["Date Published"] || a.item["Date Added"] || "")));
+  if (STATE.sort === "w_desc") out.sort((a, b) => (Number(b.item.Words || b.item["Number of Pages"]) || 0) - (Number(a.item.Words || a.item["Number of Pages"]) || 0));
+  if (STATE.sort === "w_asc") out.sort((a, b) => (Number(a.item.Words || a.item["Number of Pages"]) || 0) - (Number(b.item.Words || b.item["Number of Pages"]) || 0));
+  if (STATE.sort === "title") out.sort((a, b) => cleanT(a.item.Title).localeCompare(cleanT(b.item.Title)));
+  if (STATE.sort === "author") out.sort((a, b) => String(a.item.Author || "").localeCompare(String(b.item.Author || "")));
   return out;
 }
-function renderBookCard(item, idx, sub) {
-  const fav = String(item.Favorite || "").toLowerCase() === "yes", yrPub = String(item["Year Published"] || "").trim(), prog = getProgressInfo(item, true);
-  const finCnt = STATE.data.logs.filter(l => String(l["Book ID"]) === String(item["Book Id"]) && (String(l.Type || "").toLowerCase().includes("finish") || String(l.Type || "").toLowerCase().includes("goodreads"))).length;
-  const actBtn = sub === "tbr" ? '<button class="btn-pill pink sm" onclick="startReading(' + idx + ',true)">+ Start</button>' : sub === "rtd" ? '<button class="btn-pill pink sm" onclick="startReread(' + idx + ',true)">+ Reread</button>' : (item["Exclusive Shelf"] === "on-hold" ? '<button class="btn-pill sm" onclick="resumeItem(' + idx + ',true)">Resume</button>' : '<button class="btn-pill pink sm" onclick="openFinishModal(' + idx + ',true)">Finish</button>');
-  return '<article class="card compact-card"><div class="cmp-head"><div class="cmp-pill" onclick="openDetail(' + idx + ',true)"><div class="card-title">' + (fav ? "\u2665 " : "") + esc(item.Title) + '</div><div class="card-sub">' + esc(item.Author) + '</div></div><div class="cmp-act">' + actBtn + '</div></div><div class="pill-row">' + (yrPub ? '<span class="pill">' + esc(yrPub) + '</span>' : "") + datePillHtml(item, idx, true) + (prog.pill ? '<span class="pill prog">' + esc(prog.pill) + '</span>' : "") + (!prog.pill && item["Number of Pages"] ? '<span class="pill purple">' + item["Number of Pages"] + 'p</span>' : "") + (item.Genre ? '<span class="pill ship-pill">' + esc(item.Genre) + '</span>' : "") + (finCnt > 1 ? '<span class="pill">' + finCnt + 'x</span>' : "") + '</div></article>';
-}
 function render() {
-  const main = document.getElementById("mainView"), pBtn = document.getElementById("btnProfilePill"); if (pBtn) pBtn.textContent = STATE.profile === "taylor" ? "tbeanz" : "Char";
-  const allFics = STATE.data.fics.map((item, idx) => ({ item, idx })), allBooks = STATE.data.books.map((item, idx) => ({ item, idx }));
-  if (STATE.tab === "onhold") {
-    const hf = allFics.filter(({ item }) => item["Reading Status"] === "On Hold"), hb = allBooks.filter(({ item }) => item["Exclusive Shelf"] === "on-hold");
-    main.innerHTML = '<div class="sec-head"><span>ON HOLD FICS (' + hf.length + ')</span></div>' + (hf.length ? hf.map(({ item, idx }) => renderActiveCard(item, idx, false, true)).join("") : '<div class="empty">No fics on hold.</div>') + '<div class="sec-head"><span>ON HOLD BOOKS (' + hb.length + ')</span></div>' + (hb.length ? hb.map(({ item, idx }) => renderActiveCard(item, idx, true, true)).join("") : '<div class="empty">No books on hold.</div>');
-    return;
-  }
+  const mv = document.getElementById("mainView");
   if (STATE.tab === "reading") {
-    const rf = filterAndSortFics(allFics.filter(({ item }) => STATE.q.trim() ? item["Reading Status"] !== "RTD" : item["Reading Status"] === "Reading"));
-    const rb = allBooks.filter(({ item }) => { const sh = String(item["Exclusive Shelf"] || ""), ok = STATE.q.trim() ? (sh === "currently-reading" || sh === "on-hold") : sh === "currently-reading"; return ok && (!STATE.q.trim() || (item.Title + " " + item.Author + " " + item.Genre).toLowerCase().includes(STATE.q.trim().toLowerCase())); });
-    main.innerHTML = '<div class="sec-head"><span>FICS (' + rf.length + ')</span></div>' + (rf.length ? rf.map(({ item, idx }) => renderActiveCard(item, idx, false, item["Reading Status"] === "On Hold")).join("") : '<div class="empty">No active fics.</div>') + '<div class="sec-head"><span>BOOKS (' + rb.length + ')</span></div>' + (rb.length ? rb.map(({ item, idx }) => renderActiveCard(item, idx, true, item["Exclusive Shelf"] === "on-hold")).join("") : '<div class="empty">No active books.</div>');
-    return;
+    const fics = filterAndSort(STATE.data.fics, false);
+    const books = STATE.data.books.map((item, idx) => ({ item, idx })).filter(({ item }) => String(item["Exclusive Shelf"] || "").toLowerCase() === "currently-reading");
+    mv.innerHTML = (fics.length ? `<div class="sec-head">Fanfiction (${fics.length})</div>` + fics.map(x => renderReadingCard(x.item, x.idx, false)).join("") : "")
+      + (books.length ? `<div class="sec-head">Books (${books.length})</div>` + books.map(x => renderReadingCard(x.item, x.idx, true)).join("") : "")
+      || `<div class="sec-head">Nothing currently reading</div>`;
+  } else if (STATE.tab === "books") { mv.innerHTML = filterAndSort(STATE.data.books, true).map(x => renderCompactCard(x.item, x.idx, true)).join(""); }
+  else { mv.innerHTML = filterAndSort(STATE.data.fics, false).map(x => renderCompactCard(x.item, x.idx, false)).join(""); }
+}
+function openDetail(idx, isBook) { STATE.detail = { idx, isBook, tab: 0 }; STATE.dMenu = false; STATE.accOpen = {}; document.getElementById("modalBackdrop").classList.remove("hidden"); renderDetail(); }
+function closeModal() { STATE.detail = null; STATE.dMenu = false; document.getElementById("modalBackdrop").classList.add("hidden"); }
+function renderDetail() {
+  if (!STATE.detail) return;
+  const { idx, isBook, tab } = STATE.detail, item = (isBook ? STATE.data.books : STATE.data.fics)[idx];
+  if (!item) return closeModal();
+  const b = getBanner(item.Fandom, isBook), fav = String(item.Favorite || "").toLowerCase() === "yes", idVal = isBook ? String(item["Book Id"]) : normId(item.Identifiers);
+  const ao3 = !isBook ? String(item.Identifiers || "").replace(/^url:/i, "") : "", chs = isBook ? [] : (STATE.chapters[idVal] || []);
+  const qts = STATE.data.quotes.filter(q => (isBook ? String(q["Book ID"]) === idVal : normId(q["Fic ID"]) === idVal));
+  const nts = STATE.data.notes.filter(n => (isBook ? String(n["Book ID"]) === idVal : normId(n["Fic ID"]) === idVal));
+  const lgs = STATE.data.logs.filter(l => (isBook ? String(l["Book ID"]) === idVal : normId(l["Fic ID"]) === idVal) && (!isBook || l["Date Started"] || l["Date Finished"] || l["Local Date"]));
+  const tList = isBook ? [`Summary`, `Quotes ${qts.length}`, `Notes ${nts.length}`, `Logs ${lgs.length}`] : [`Summary`, `Chapters ${chs.length || item.Chapters || 0}`, `Quotes ${qts.length}`, `Notes ${nts.length}`, `Logs ${lgs.length}`];
+  const stats = isBook ? (item["Number of Pages"] ? `<span class="pill purple">${esc(item["Number of Pages"])}p</span>` : "") : formatStatsPill(item, false);
+  const metaRow = isBook ? `${renderDatePill(item, "d_b_" + idx, true)}${stats}${item.Genre ? `<span class="pill">${esc(item.Genre)}</span>` : ""}${item["Year Published"] ? `<span class="pill">${esc(item["Year Published"])}</span>` : ""}` : `${renderDatePill(item, "d_f_" + idx, false)}${stats}${item.Rated ? `<span class="pill">${esc(item.Rated)}</span>` : ""}${item.Ship ? `<span class="pill">${esc(item.Ship)}</span>` : ""}`;
+  const menuHtml = STATE.dMenu ? `<div class="d-menu"><button onclick="toggleFav(${idx},${isBook});STATE.dMenu=false;renderDetail()">${fav ? "♥ Favorited" : "♡ Favorite"}</button>${ao3 ? `<button onclick="window.open('${esc(ao3)}','_blank')">🌐 Open on AO3</button>` : ""}${!isBook ? `<button onclick="sendToChar(${idx})">↗ Send to Char</button>` : ""}</div>` : "";
+  const logicalTab = isBook && tab > 0 ? tab + 1 : tab;
+  let paneHtml = "";
+  if (logicalTab === 0) {
+    const accBtn = (k, lbl, raw) => { const arr = String(raw || "").split(",").map(s => s.trim()).filter(Boolean); return arr.length ? `<button class="acc-btn" onclick="STATE.accOpen['${k}']=!STATE.accOpen['${k}'];renderDetail()">${lbl} (${arr.length})</button>` : ""; };
+    const accBody = ["tags", "chars", "rels"].filter(k => STATE.accOpen[k]).map(k => `<div class="acc-list">${String(k === "tags" ? item.Tags : k === "chars" ? item.Characters : item.Relationships || "").split(",").map(s => s.trim()).filter(Boolean).map(v => `<span class="pill">${esc(v)}</span>`).join("")}</div>`).join("");
+    paneHtml = `${isBook ? esc(item.Notes || "No notes.") : fmtMd(item.Comments || "No summary.")}${!isBook ? `<div class="pill-row" style="margin-top:6px">${accBtn("tags", "Tags", item.Tags)}${accBtn("chars", "Characters", item.Characters)}${accBtn("rels", "Relationships", item.Relationships)}</div>${accBody}` : ""}`;
+  } else if (logicalTab === 1) {
+    paneHtml = chs.length ? chs.map(c => `<div class="log-item"><span><b>Ch ${esc(c[1])}:</b> ${esc(String(c[4] || c[2] || "").replace(/^\d+\.\s*/, ""))}</span><span style="color:var(--muted);font-size:10.5px">${fmtWords(c[6])} • ${fmtDate(c[5])}</span></div>`).join("") : `<i>No individual chapter list cached.</i>`;
+  } else if (logicalTab === 2) {
+    paneHtml = `<div style="margin-bottom:5px"><button class="btn-pill pink sm" onclick="openAddEntry('quote',${idx},${isBook})">+ Add Quote</button></div>` + (qts.length ? qts.map(q => `<div class="log-item"><span>“${esc(q.Quote)}”</span></div>`).join("") : `<i>No quotes saved yet.</i>`);
+  } else if (logicalTab === 3) {
+    paneHtml = `<div style="margin-bottom:5px"><button class="btn-pill pink sm" onclick="openAddEntry('note',${idx},${isBook})">+ Add Note</button></div>` + (nts.length ? nts.map(n => `<div class="log-item"><span>${esc(n.Note)}</span></div>`).join("") : `<i>No notes saved yet.</i>`);
+  } else {
+    const wcRow = !isBook ? `<div class="pill-row">${gPill("W", item.W, idx, "W")}${gPill("C", item.C, idx, "C")}</div>` : "";
+    paneHtml = `<div class="pill-row" style="justify-content:space-between;margin-bottom:5px"><button class="btn-pill pink sm" onclick="openAddEntry('log',${idx},${isBook})">+ Add Log</button>${wcRow}</div>` + (lgs.length ? lgs.map(l => {
+      const ds = fmtDate(l["Date Started"]), df = fmtDate(l["Date Finished"] || l["Local Date"]), dt = ds && df && ds !== df ? `${ds} → ${df}` : (df ? (ds ? df : `Finished ${df}`) : (ds ? `Started ${ds}` : "Undated"));
+      const det = [l["Chapters Read"] ? l["Chapters Read"] + "ch" : "", Number(l["Words Logged"]) > 0 ? fmtWords(l["Words Logged"]) : "", l["Pages Read"] ? l["Pages Read"] + "p" : ""].filter(Boolean).join(" • ");
+      return `<div class="log-item"><span><b>${esc(dt)}</b>${det ? " • " + esc(det) : ""}</span>${l["Log ID"] ? `<button class="del-x" onclick="delLog('${esc(l["Log ID"])}')">×</button>` : ""}</div>`;
+    }).join("") : `<i>No reading logs yet.</i>`);
   }
-  if (STATE.tab === "tbr" || STATE.tab === "wip" || STATE.tab === "rtd") {
-    const mapSt = { tbr: "TBR", wip: "WIP", rtd: "RTD" }, list = filterAndSortFics(allFics.filter(({ item }) => item["Reading Status"] === mapSt[STATE.tab]));
-    main.innerHTML = '<div class="sec-head"><span>' + mapSt[STATE.tab] + ' (' + list.length + ')</span></div>' + (list.length ? list.map(({ item, idx }) => renderCompactCard(item, idx, STATE.tab)).join("") : '<div class="empty">No fics here.</div>');
-    return;
-  }
-  if (STATE.tab === "books") {
-    const q = STATE.q.trim().toLowerCase(), bySub = { reading: allBooks.filter(({ item }) => ["currently-reading", "on-hold"].includes(String(item["Exclusive Shelf"] || ""))), tbr: allBooks.filter(({ item }) => String(item["Exclusive Shelf"] || "") === "to-read"), rtd: allBooks.filter(({ item }) => String(item["Exclusive Shelf"] || "") === "read") };
-    const subTabs = '<div class="sub-tabs"><button class="chip ' + (STATE.bookSub === "reading" ? "active" : "") + '" onclick="STATE.bookSub=\'reading\';render()">Reading/Holds (' + bySub.reading.length + ')</button><button class="chip ' + (STATE.bookSub === "tbr" ? "active" : "") + '" onclick="STATE.bookSub=\'tbr\';render()">TBR (' + bySub.tbr.length + ')</button><button class="chip ' + (STATE.bookSub === "rtd" ? "active" : "") + '" onclick="STATE.bookSub=\'rtd\';render()">RTD (' + bySub.rtd.length + ')</button></div>';
-    const list = (bySub[STATE.bookSub] || []).filter(({ item }) => !q || (item.Title + " " + item.Author + " " + item.Genre).toLowerCase().includes(q));
-    main.innerHTML = subTabs + (list.length ? list.map(({ item, idx }) => renderBookCard(item, idx, STATE.bookSub)).join("") : '<div class="empty">No books here.</div>');
-    return;
-  }
-  renderMenuViews(main);
+  document.getElementById("modalCard").innerHTML = `<div class="d-banner"><img src="${b.src}" style="object-position:${b.pos}" /><div class="d-acts"><div class="d-ibtn" onclick="STATE.dMenu=!STATE.dMenu;renderDetail()">⋯</div><div class="d-ibtn" onclick="closeModal()">✕</div></div>${menuHtml}</div><div class="d-title-box"><div class="card-title">${esc(item.Title)}</div><div class="card-sub">${isBook ? esc(item.Author) : `${esc(item.Author)} • ${esc(item.Fandom)}`}</div></div><div class="d-body"><div class="pill-row">${metaRow}</div><div class="d-tabs">${tList.map((t, i) => `<button class="d-tab ${i === tab ? "active" : ""}" onclick="STATE.detail.tab=${i};renderDetail()">${t}</button>`).join("")}</div><div class="d-pane">${paneHtml}</div></div>`;
 }
-function renderMenuViews(main) {
-  if (STATE.tab === "stats") { const fics = STATE.data.fics, rtd = fics.filter(f => f["Reading Status"] === "RTD").length, totW = fics.filter(f => f["Reading Status"] === "RTD").reduce((s, f) => s + (Number(f.Words) || 0), 0); main.innerHTML = '<div class="sec-head"><span>STATS OVERVIEW</span></div><div class="card compact-card"><div><strong>Fics Read:</strong> ' + rtd + ' / ' + fics.length + '</div><div><strong>Words Read:</strong> ' + totW.toLocaleString() + '</div><div><strong>Books Logged:</strong> ' + STATE.data.books.length + '</div></div>'; return; }
-  if (STATE.tab === "down") { main.innerHTML = '<div class="sec-head"><span>LINKS (' + STATE.data.down.length + ')</span></div>' + (STATE.data.down.length ? STATE.data.down.map(d => '<div class="card compact-card"><div class="c-title">' + esc(d.URL) + '</div><div class="card-sub">Added: ' + esc(fmtDate(d["Added At"])) + '</div></div>').join("") : '<div class="empty">No links queued.</div>'); }
+function delLog(logId) { if (!confirm("Delete this log entry?")) return; STATE.data.logs = STATE.data.logs.filter(l => String(l["Log ID"]) !== String(logId)); saveLocal(); queueAction({ action: "delete", tab: "Reading_Log", keyCol: "Log ID", keyVal: logId }); renderDetail(); }
+function sendToChar(idx) { const f = STATE.data.fics[idx]; if (!f) return; queueAction({ action: "sendToChar", fic: f }); STATE.dMenu = false; renderDetail(); }
+function openQuickLog(idx, isBook) { openDetail(idx, isBook); STATE.detail.tab = isBook ? 3 : 4; renderDetail(); }
+function openFinish(idx, isBook) { setStatus(idx, isBook, isBook ? "read" : "RTD"); }
+function openAddEntry(kind, idx, isBook) {
+  const item = (isBook ? STATE.data.books : STATE.data.fics)[idx], idCol = isBook ? "Book ID" : "Fic ID", idVal = isBook ? item["Book Id"] : item.Identifiers, today = new Date().toISOString().slice(0, 10), mc = document.getElementById("modalCard");
+  if (kind === "quote") mc.innerHTML = `<div class="form-box"><h3>Add Quote</h3><label>Quote<textarea id="fQ" rows="3"></textarea></label><div class="row-btns"><button class="btn-pill" onclick="renderDetail()">Cancel</button><button class="btn-pill pink" onclick="saveEntry('quote','${idCol}','${esc(idVal)}')">Save</button></div></div>`;
+  else if (kind === "note") mc.innerHTML = `<div class="form-box"><h3>Add Note</h3><label>Note<textarea id="fN" rows="3"></textarea></label><div class="row-btns"><button class="btn-pill" onclick="renderDetail()">Cancel</button><button class="btn-pill pink" onclick="saveEntry('note','${idCol}','${esc(idVal)}')">Save</button></div></div>`;
+  else mc.innerHTML = `<div class="form-box"><h3>Add Reading Log</h3><label>Date Started<input id="fDs" type="date" value="${today}" /></label><label>Date Finished<input id="fDf" type="date" value="${today}" /></label><label>${isBook ? "Pages Read" : "Chapters Read"}<input id="fAmt" type="text" /></label><div class="row-btns"><button class="btn-pill" onclick="renderDetail()">Cancel</button><button class="btn-pill pink" onclick="saveEntry('log','${idCol}','${esc(idVal)}',${isBook})">Save</button></div></div>`;
 }
-function clearSearchOnNav() { STATE.searchOpen = false; STATE.q = ""; const si = document.getElementById("searchInput"); if (si) si.value = ""; document.getElementById("searchBar").classList.add("hidden"); document.getElementById("btnSearchToggle").classList.remove("active"); }
-function openMenuTab(tab) { closeDrawer(); clearSearchOnNav(); STATE.tab = tab; document.querySelectorAll(".tab").forEach(b => b.classList.remove("active")); render(); }
-function closeDrawer() { document.getElementById("navDrawer").classList.add("hidden"); }
-function closeModal() { const ref = STATE.detailRef, tab = STATE.detailTab, isForm = !!document.querySelector("#modalContent .form-box"); if (ref && isForm) { openDetail(ref.idx, ref.isBook, tab || "summary"); return; } STATE.detailRef = null; document.getElementById("modalBackdrop").classList.add("hidden"); }
-function closeAllMenus(ev) { const t = ev.target; if (!t.closest("#navDrawer") && !t.closest("#btnMenuToggle")) closeDrawer(); if (t.id === "modalBackdrop") closeModal(); if (STATE.plusOpen && !t.closest(".plus-menu") && !t.closest(".btn-pill")) { const wasDet = STATE.plusOpen === "det_plus" || STATE.plusOpen === "det_more"; STATE.plusOpen = null; if (wasDet && STATE.detailRef) openDetail(STATE.detailRef.idx, STATE.detailRef.isBook, STATE.detailTab); else render(); } }
-function openSetup() { closeDrawer(); const modal = document.getElementById("modalContent"); modal.classList.add("auto-h"); modal.innerHTML = '<div class="form-box"><strong>Apps Script Web App URL</strong><input id="setupUrl" value="' + esc(STATE.url) + '" placeholder="https://google.com"><div class="pill-row" style="justify-content:flex-end"><button class="btn-pill" onclick="closeModal()">Cancel</button><button class="btn-pill pink" onclick="saveSetup()">Save & Sync</button></div></div>'; document.getElementById("modalBackdrop").classList.remove("hidden"); }
-function saveSetup() { STATE.url = document.getElementById("setupUrl").value.trim(); localStorage.setItem("rt_webapp_url", STATE.url); closeModal(); syncAll(); }
-function toggleProfile() { STATE.profile = STATE.profile === "taylor" ? "char" : "taylor"; localStorage.setItem("rt_profile", STATE.profile); loadLocal(); render(); syncAll(); }
-function saveLocal() { localStorage.setItem("rt_data_" + STATE.profile, JSON.stringify(STATE.data)); }
-function loadLocal() { const raw = localStorage.getItem("rt_data_" + STATE.profile); if (raw) STATE.data = JSON.parse(raw); }
-function queueAction(act) { STATE.queue.push({ ...act, profile: STATE.profile }); localStorage.setItem("rt_queue", JSON.stringify(STATE.queue)); flushQueue(); }
-async function flushQueue() { if (!STATE.url || !STATE.queue.length) return; const badge = document.getElementById("syncBadge"); badge.textContent = "Syncing..."; badge.className = "badge syncing"; try { while (STATE.queue.length) { const act = STATE.queue[0], payload = { key: API_KEY, user: act.profile || STATE.profile, ...act }; delete payload.profile; const res = await fetch(STATE.url, { method: "POST", body: JSON.stringify(payload) }), js = await res.json(); if (!js || !js.ok) throw new Error(js?.error || "Sync failed"); STATE.queue.shift(); localStorage.setItem("rt_queue", JSON.stringify(STATE.queue)); } badge.textContent = "Synced"; badge.className = "badge ok"; } catch (e) { badge.textContent = "Offline"; badge.className = "badge err"; } }
-async function syncAll() { const badge = document.getElementById("syncBadge"); try { const cr = await fetch("./chapters.json?v=14"); if (cr.ok) { const cj = await cr.json(), map = {}; (cj.chapters || []).forEach(r => { const k = normId(r[0]); if (k) (map[k] = map[k] || []).push(r); }); STATE.chapters = map; STATE.series = cj.series_index || {}; } } catch (e) {} if (!STATE.url) { badge.textContent = "No URL"; render(); return; } badge.textContent = "Syncing..."; badge.className = "badge syncing"; try { await flushQueue(); const res = await fetch(STATE.url + "?key=" + API_KEY + "&user=" + STATE.profile), raw = await res.json(), js = (raw && raw.data) ? raw.data : raw; if (js && (js.fics || js.Fics)) { STATE.data = { fics: js.fics || js.Fics || [], books: js.books || js.Books || [], logs: js.logs || js.Reading_Log || [], quotes: js.quotes || js.Quotes || [], notes: js.notes || js.Notes || [], down: js.down || js.Down || [] }; saveLocal(); } badge.textContent = "Synced"; badge.className = "badge ok"; } catch (e) { badge.textContent = "Offline"; badge.className = "badge err"; } render(); }
-document.getElementById("btnSearchToggle").onclick = e => { e.stopPropagation(); STATE.searchOpen = !STATE.searchOpen; STATE.filterOpen = false; document.getElementById("searchBar").classList.toggle("hidden", !STATE.searchOpen); document.getElementById("filterBar").classList.add("hidden"); document.getElementById("btnSearchToggle").classList.toggle("active", STATE.searchOpen); document.getElementById("btnFilterToggle").classList.remove("active"); if (STATE.searchOpen) document.getElementById("searchInput").focus(); };
-document.getElementById("btnFilterToggle").onclick = e => { e.stopPropagation(); STATE.filterOpen = !STATE.filterOpen; STATE.searchOpen = false; if (STATE.filterOpen) renderSortFilter(); document.getElementById("filterBar").classList.toggle("hidden", !STATE.filterOpen); document.getElementById("searchBar").classList.add("hidden"); document.getElementById("btnFilterToggle").classList.toggle("active", STATE.filterOpen); document.getElementById("btnSearchToggle").classList.remove("active"); };
-document.getElementById("btnMenuToggle").onclick = e => { e.stopPropagation(); document.getElementById("navDrawer").classList.toggle("hidden"); };
-document.getElementById("searchInput").oninput = e => { STATE.q = e.target.value; render(); };
-document.querySelectorAll(".tab").forEach(b => { b.onclick = () => { clearSearchOnNav(); STATE.tab = b.dataset.tab; document.querySelectorAll(".tab").forEach(x => x.classList.remove("active")); b.classList.add("active"); render(); }; });
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js");
-loadLocal(); render(); syncAll();
-function openPastReadModal(idx, isBook) {
-  const item = isBook ? STATE.data.books[idx] : STATE.data.fics[idx], chs = isBook ? [] : getFicChapters(item);
-  const opts = chs.map(c => '<option value="' + c[1] + '">Ch ' + c[1] + ': ' + esc((c[2] ? c[2] + " - " : "") + String(c[4] || "").replace(/^\d+\.\s*/, "")) + ' (' + fmtNum(c[6]) + 'w)</option>').join("");
-  const chFields = !isBook ? (chs.length ? '<label>From Chapter<select id="prStart">' + opts + '</select></label><label>To Chapter<select id="prEnd"><option value="">Same / Single chapter</option>' + opts + '</select></label>' : '<label>Chapters Read (e.g. 1-5)<input id="prChTxt" placeholder="e.g. 1-5"></label>') : "";
-  const modal = document.getElementById("modalContent"); modal.classList.add("auto-h");
-  modal.innerHTML = '<div class="form-box"><strong>Log Past Read \u2014 ' + esc(item.Title) + '</strong>' + chFields + '<label>Pages Read (optional)<input id="prPages" type="number" placeholder="e.g. 120"></label><label>Start Date or Year (optional)<input id="prStartDt" placeholder="e.g. 2026 or 2026-01-15"></label><label>Finish Date or Year (optional)<input id="prEndDt" placeholder="e.g. 2026 or 2026-02-01"></label><div class="pill-row" style="justify-content:flex-end"><button class="btn-pill" onclick="closeModal()">Cancel</button><button class="btn-pill pink" onclick="submitPastRead(' + idx + ',' + isBook + ')">Save Past Read</button></div></div>';
-  document.getElementById("modalBackdrop").classList.remove("hidden");
+function saveEntry(kind, idCol, idVal, isBook) {
+  const lid = kind + "_" + Date.now(), today = new Date().toISOString().slice(0, 10);
+  if (kind === "quote") { const row = { "Quote ID": lid, [idCol]: idVal, Quote: document.getElementById("fQ").value.trim(), "Date Added": today }; if (!row.Quote) return; STATE.data.quotes.push(row); queueAction({ action: "upsert", tab: "Quotes", keyCol: "Quote ID", row }); }
+  else if (kind === "note") { const row = { "Note ID": lid, [idCol]: idVal, Date: today, Note: document.getElementById("fN").value.trim() }; if (!row.Note) return; STATE.data.notes.push(row); queueAction({ action: "upsert", tab: "Notes", keyCol: "Note ID", row }); }
+  else { const amt = document.getElementById("fAmt").value.trim(), df = document.getElementById("fDf").value || today; const row = { "Log ID": lid, [idCol]: idVal, Type: isBook ? "Pages" : "Chapter", "Date Started": document.getElementById("fDs").value, "Date Finished": df, [isBook ? "Pages Read" : "Chapters Read"]: amt, "Timestamp UTC": new Date().toISOString(), "Local Date": df }; STATE.data.logs.push(row); queueAction({ action: "upsert", tab: "Reading_Log", keyCol: "Log ID", row }); }
+  saveLocal(); renderDetail();
 }
-function submitPastRead(idx, isBook) {
-  const item = isBook ? STATE.data.books[idx] : STATE.data.fics[idx], chs = isBook ? [] : getFicChapters(item);
-  const pages = Number(document.getElementById("prPages").value) || 0, ds = (document.getElementById("prStartDt").value || "").trim(), df = (document.getElementById("prEndDt").value || "").trim() || ds || todayStr();
-  let chRead = "", words = 0;
-  if (!isBook && chs.length) { const s = Number(document.getElementById("prStart").value), eVal = document.getElementById("prEnd").value, e = eVal ? Math.max(s, Number(eVal)) : s; chRead = e > s ? s + "-" + e : String(s); chs.forEach(c => { if (Number(c[1]) >= s && Number(c[1]) <= e) words += Number(c[6]) || 0; }); }
-  else if (!isBook) { chRead = (document.getElementById("prChTxt")?.value || "").trim(); }
-  const row = { "Log ID": "log_" + Date.now(), "Fic ID": isBook ? "" : item.Identifiers, "Book ID": isBook ? item["Book Id"] : "", Type: "Past Read", "Date Started": ds, "Date Finished": df, "Words Logged": isBook ? "" : words, "Pages Range": "", "Pages Read": pages || "", "Chapters Read": chRead, "Kobo Settings": "", "Send to Char?": "", "Timestamp UTC": new Date().toISOString(), "Local Date": df };
-  STATE.data.logs.push(row); saveLocal(); queueAction({ action: "upsert", tab: "Reading_Log", keyCol: "Log ID", row }); closeModal(); render();
+function initUI() {
+  document.querySelectorAll("#tabbar .tab").forEach(b => b.onclick = () => { document.querySelectorAll("#tabbar .tab").forEach(x => x.classList.remove("active")); b.classList.add("active"); STATE.tab = b.dataset.tab; render(); });
+  document.getElementById("searchToggle").onclick = () => document.getElementById("searchBar").classList.toggle("hidden");
+  document.getElementById("searchInput").oninput = e => { STATE.search = e.target.value; render(); };
+  document.getElementById("searchClear").onclick = () => { STATE.search = ""; document.getElementById("searchInput").value = ""; render(); };
+  document.getElementById("filterToggle").onclick = () => { const fb = document.getElementById("filterBar"); fb.classList.toggle("hidden"); const fans = [...new Set(STATE.data.fics.map(f => f.Fandom).filter(Boolean))].sort(); fb.innerHTML = `<select onchange="STATE.sort=this.value;render()"><option value="upd_desc" ${STATE.sort==="upd_desc"?"selected":""}>Date Updated</option><option value="pub_desc" ${STATE.sort==="pub_desc"?"selected":""}>Date Published</option><option value="w_desc" ${STATE.sort==="w_desc"?"selected":""}>Words (Longest)</option><option value="w_asc" ${STATE.sort==="w_asc"?"selected":""}>Words (Shortest)</option><option value="title" ${STATE.sort==="title"?"selected":""}>Title (A–Z)</option><option value="author" ${STATE.sort==="author"?"selected":""}>Author (A–Z)</option></select><select onchange="STATE.filterFandom=this.value;render()"><option value="">All Fandoms</option>${fans.map(f => `<option value="${esc(f)}" ${STATE.filterFandom===f?"selected":""}>${esc(f)}</option>`).join("")}</select>`; };
+  document.getElementById("menuBtn").onclick = () => { const dr = document.getElementById("navDrawer"); dr.classList.toggle("hidden"); dr.innerHTML = `<button onclick="STATE.user=STATE.user==='taylor'?'char':'taylor';localStorage.setItem('rt_user',STATE.user);STATE.data=JSON.parse(localStorage.getItem('rt_data_v15_'+STATE.user)||localStorage.getItem('rt_data_'+STATE.user)||'{\"fics\":[],\"books\":[],\"logs\":[],\"quotes\":[],\"notes\":[],\"down\":[]}');document.getElementById('navDrawer').classList.add('hidden');render();syncNow(true)">Switch User (${STATE.user === "taylor" ? "Taylor → Char" : "Char → Taylor"})</button><button onclick="document.getElementById('navDrawer').classList.add('hidden');syncNow(true)">Force Sync Now</button>`; };
+  document.getElementById("modalBackdrop").onclick = e => { if (e.target.id === "modalBackdrop") closeModal(); };
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
+  render(); syncNow(false);
 }
+initUI();
