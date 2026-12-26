@@ -9,13 +9,13 @@
   <title>ReadTrack</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="./icons/icon-192.png" />
-  <link rel="stylesheet" href="./style.css?v=15" />
+  <link rel="stylesheet" href="./style.css?v=16" />
 </head>
 <body>
   <header class="topbar">
     <div class="topbar-left">
       <button id="menuBtn" class="icon-btn" aria-label="Menu">☰</button>
-      <div class="brand" id="brandBtn">ReadTrack</div>
+      <div class="sync-pill" id="userPill" onclick="toggleUser()">tbeanz</div>
       <div class="sync-pill" id="syncPill" onclick="syncNow(true)">Synced</div>
     </div>
     <div class="topbar-right">
@@ -40,6 +40,6 @@
   <div id="modalBackdrop" class="backdrop hidden">
     <div id="modalCard" class="modal"></div>
   </div>
-  <script src="./app.js?v=15"></script>
+  <script src="./app.js?v=16"></script>
 </body>
 </html>
