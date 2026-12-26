@@ -9,26 +9,21 @@
   <title>ReadTrack</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="./icons/icon-192.png" />
-  <link rel="stylesheet" href="./style.css?v=18" />
+  <link rel="stylesheet" href="./style.css?v=19" />
 </head>
 <body>
   <header class="topbar">
     <div class="topbar-left">
-      <button id="menuBtn" class="icon-btn" aria-label="Menu">&#9776;</button>
       <div class="sync-pill" id="userPill" onclick="toggleUser()">tbeanz</div>
       <div class="sync-pill" id="syncPill" onclick="syncNow(true)">Synced</div>
     </div>
     <div class="topbar-right">
-      <button id="searchToggle" class="icon-btn" aria-label="Search">&#128269;</button>
-      <button id="filterToggle" class="icon-btn" aria-label="Filter">&#9662;</button>
+      <button id="sfToggle" class="combo-btn" aria-label="Search and Filter">&#128269; &#9662;</button>
+      <button id="menuBtn" class="icon-btn" aria-label="Menu">&#9776;</button>
     </div>
   </header>
   <div id="navDrawer" class="drawer hidden"></div>
-  <div id="searchBar" class="subbar hidden">
-    <input id="searchInput" type="search" placeholder="Search title, author, fandom, ship, tags..." autocomplete="off" />
-    <button id="searchClear" class="text-btn">&#10005;</button>
-  </div>
-  <div id="filterBar" class="subbar filter-bar hidden"></div>
+  <div id="sfDrawer" class="subbar filter-bar hidden"></div>
   <main id="mainView" class="container"></main>
   <nav class="tabbar" id="tabbar">
     <button class="tab active" data-tab="reading">Reading</button>
@@ -40,6 +35,6 @@
   <div id="modalBackdrop" class="backdrop hidden">
     <div id="modalCard" class="modal"></div>
   </div>
-  <script src="./app.js?v=18"></script>
+  <script src="./app.js?v=19"></script>
 </body>
 </html>
