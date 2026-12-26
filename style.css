@@ -100,8 +100,8 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-
 .row-btns { display: flex; justify-content: flex-end; gap: 6px; margin-top: 4px; }
 .log-card { padding: 6px 7px; background: #f4f1fc; border-radius: 10px; margin-bottom: 5px; }
 .del-x { background: #fee2e2; color: #b91c1c; border: none; border-radius: 50%; width: 20px; height: 20px; font-weight: 800; font-size: 11px; cursor: pointer; flex-shrink: 0; }
-.cal-ov { position: fixed; top: 0; left: 0; width: 402px; height: 812px; z-index: 999; pointer-events: none; border-radius: 0 0 55px 55px; box-shadow: inset 0 0 0 2px #ff2a85; }
+.cal-ov { position: fixed; top: 0; left: 0; width: 402px; height: 778px; z-index: 999; pointer-events: none; border-radius: 0 0 55px 55px; box-shadow: inset 0 0 0 2px #ff2a85; }
 .cal-di { position: absolute; top: 11px; left: 50%; transform: translateX(-50%); width: 126px; height: 37px; border: 1.5px dashed #38bdf8; border-radius: 20px; }
 .cal-hi { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); width: 134px; height: 5px; border: 1px solid #38bdf8; border-radius: 99px; }
 .cal-line { position: absolute; left: 0; right: 0; border-top: 1px dashed rgba(56,189,248,.75); }
-.cal-tag { position: absolute; background: rgba(15,10,30,.92); color: #86efac; border: 1px solid #ff2a85; font: 700 9.5px/1.25 ui-monospace, monospace; padding: 2px 5px; border-radius: 5px; white-space: nowrap; }
+.cal-tag { position: absolute; pointer-events: auto; background: rgba(15,10,30,.95); color: #86efac; border: 1px solid #ff2a85; font: 700 9.5px/1.25 ui-monospace, monospace; padding: 3px 6px; border-radius: 6px; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; } .cal-tag button { pointer-events: auto; background: #ff2a85; color: #fff; border: none; border-radius: 4px; padding: 1px 5px; font: 800 10px ui-monospace, monospace; cursor: pointer; }
