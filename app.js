@@ -14,7 +14,7 @@ const BANNERS = [
 ];
 const BOOK_BANNER = { src: "./banners/books.jpg", pos: "center 82%" };
 const initUser = localStorage.getItem("rt_user") || localStorage.getItem("rt_profile") || "taylor";
-const initDataRaw = localStorage.getItem("rt_data_v26_" + initUser) || localStorage.getItem("rt_data_v16_" + initUser) || localStorage.getItem("rt_data_" + initUser);
+const initDataRaw = localStorage.getItem("rt_data_v27_" + initUser) || localStorage.getItem("rt_data_v16_" + initUser) || localStorage.getItem("rt_data_" + initUser);
 let STATE = {
   user: initUser, url: localStorage.getItem("rt_webapp_url") || API_URL,
   tab: "reading", bookSub: "reading", search: "", sort: "author", sortDir: 1,
@@ -22,7 +22,7 @@ let STATE = {
   tagOpen: { g1: false, g2: false }, plusOpen: null, detail: null,
   dMenu: false, listIdx: null, lastErr: "",
   data: safeParse(initDataRaw, EMPTY_DB), chapters: {},
-  queue: safeParse(localStorage.getItem("rt_queue_v26") || localStorage.getItem("rt_queue_v16") || localStorage.getItem("rt_queue"), "[]")
+  queue: safeParse(localStorage.getItem("rt_queue_v27") || localStorage.getItem("rt_queue_v16") || localStorage.getItem("rt_queue"), "[]")
 };
 function normId(v) { return String(v || "").trim().replace(/^url:/i, "").replace(/^https?:\/\//i, "").replace(/\/+$/, "").toLowerCase(); }
 function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "'" }[c])); }
@@ -42,26 +42,26 @@ function formatStatsPill(fic, hasProg, isWipTab) { const st = String(fic["Short 
 function renderDatePill(item, key, isBook) { const mode = STATE.dateModes[key] || (isBook ? "read" : "pub"), raw = isBook ? (mode === "start" ? (item["Date Started"] || item["Date Read"]) : (item["Date Read"] || item["Date Started"])) : (mode === "upd" ? (item["Date Updated"] || item["Date Published"]) : (item["Date Published"] || item["Date Updated"])), val = fmtDate(raw), cls = (!isBook && mode === "upd") || (isBook && mode === "start") ? "pill purple tap" : "pill tap"; return val ? `<span class="${cls}" onclick="toggleDate(event,'${esc(key)}',${isBook})">${esc(val)}</span>` : ""; }
 function toggleDate(e, key, isBook) { e.stopPropagation(); const cur = STATE.dateModes[key] || (isBook ? "read" : "pub"); STATE.dateModes[key] = isBook ? (cur === "read" ? "start" : "read") : (cur === "pub" ? "upd" : "pub"); render(); if (STATE.detail) renderDetail(); }
 function saveLocal() {
-  const keep = ["rt_data_v26_" + STATE.user, "rt_queue_v26"];
+  const keep = ["rt_data_v27_" + STATE.user, "rt_queue_v27"];
   for (let i = localStorage.length - 1; i >= 0; i--) {
     const k = localStorage.key(i);
     if (k && (k.startsWith("rt_data_") || k.startsWith("rt_queue")) && !keep.includes(k)) localStorage.removeItem(k);
   }
   try {
-    localStorage.setItem("rt_data_v26_" + STATE.user, JSON.stringify(STATE.data));
-    localStorage.setItem("rt_queue_v26", JSON.stringify(STATE.queue));
+    localStorage.setItem("rt_data_v27_" + STATE.user, JSON.stringify(STATE.data));
+    localStorage.setItem("rt_queue_v27", JSON.stringify(STATE.queue));
   } catch (e) {
     for (let i = localStorage.length - 1; i >= 0; i--) {
       const k = localStorage.key(i);
       if (k && k.startsWith("rt_data_")) localStorage.removeItem(k);
     }
-    try { localStorage.setItem("rt_data_v26_" + STATE.user, JSON.stringify(STATE.data)); } catch {}
+    try { localStorage.setItem("rt_data_v27_" + STATE.user, JSON.stringify(STATE.data)); } catch {}
   }
 }
 function queueAction(act) { STATE.queue.push({ ...act, profile: STATE.user }); saveLocal(); flushQueue(); }
 async function flushQueue() { if (!STATE.queue.length || !STATE.url) return; const pill = document.getElementById("syncPill"); if (pill) { pill.textContent = "Syncing..."; pill.className = "sync-pill"; } while (STATE.queue.length) { const act = STATE.queue[0], payload = { key: API_KEY, user: act.profile || STATE.user, ...act }; delete payload.profile; try { const res = await fetch(STATE.url, { method: "POST", body: JSON.stringify(payload) }), j = await res.json(); if (!j || !j.ok) { STATE.lastErr = j?.error || "POST rejected"; break; } STATE.queue.shift(); saveLocal(); } catch (e) { STATE.lastErr = String(e?.message || e); break; } } if (pill) { pill.textContent = STATE.queue.length ? `Queued (${STATE.queue.length})` : "Synced"; pill.className = STATE.queue.length ? "sync-pill err" : "sync-pill ok"; } }
-async function syncNow(manual) { const pill = document.getElementById("syncPill"); if (pill) { pill.textContent = "Syncing..."; pill.className = "sync-pill"; } try { const r2 = await fetch("./chapters.json?v=26"); if (r2 && r2.ok) { const j2 = await r2.json(), map = {}; (j2.chapters || []).forEach(c => { const k = normId(c[0]); if (k) (map[k] = map[k] || []).push(c); }); STATE.chapters = map; } } catch {} await flushQueue(); try { const r1 = await fetch(`${STATE.url}?key=${API_KEY}&user=${STATE.user}`), raw = await r1.json(), js = (raw && raw.data) ? raw.data : raw; if (js && (js.fics || js.Fics)) { STATE.data = { fics: js.fics || js.Fics || [], books: js.books || js.Books || [], logs: js.logs || js.Reading_Log || [], quotes: js.quotes || js.Quotes || [], notes: js.notes || js.Notes || [], down: js.down || js.Down || [] }; STATE.lastErr = ""; saveLocal(); } if (pill) { pill.textContent = "Synced"; pill.className = "sync-pill ok"; } render(); } catch (e) { STATE.lastErr = String(e?.message || e); if (pill) { pill.textContent = manual ? "Offline" : "Cached"; pill.className = "sync-pill err"; } render(); } }
-function toggleUser() { STATE.user = STATE.user === "taylor" ? "char" : "taylor"; localStorage.setItem("rt_user", STATE.user); STATE.data = safeParse(localStorage.getItem("rt_data_v26_" + STATE.user) || localStorage.getItem("rt_data_v16_" + STATE.user) || localStorage.getItem("rt_data_" + STATE.user), EMPTY_DB); render(); syncNow(true); }
+async function syncNow(manual) { const pill = document.getElementById("syncPill"); if (pill) { pill.textContent = "Syncing..."; pill.className = "sync-pill"; } try { const r2 = await fetch("./chapters.json?v=27"); if (r2 && r2.ok) { const j2 = await r2.json(), map = {}; (j2.chapters || []).forEach(c => { const k = normId(c[0]); if (k) (map[k] = map[k] || []).push(c); }); STATE.chapters = map; } } catch {} await flushQueue(); try { const r1 = await fetch(`${STATE.url}?key=${API_KEY}&user=${STATE.user}`), raw = await r1.json(), js = (raw && raw.data) ? raw.data : raw; if (js && (js.fics || js.Fics)) { STATE.data = { fics: js.fics || js.Fics || [], books: js.books || js.Books || [], logs: js.logs || js.Reading_Log || [], quotes: js.quotes || js.Quotes || [], notes: js.notes || js.Notes || [], down: js.down || js.Down || [] }; STATE.lastErr = ""; saveLocal(); } if (pill) { pill.textContent = "Synced"; pill.className = "sync-pill ok"; } render(); } catch (e) { STATE.lastErr = String(e?.message || e); if (pill) { pill.textContent = manual ? "Offline" : "Cached"; pill.className = "sync-pill err"; } render(); } }
+function toggleUser() { STATE.user = STATE.user === "taylor" ? "char" : "taylor"; localStorage.setItem("rt_user", STATE.user); STATE.data = safeParse(localStorage.getItem("rt_data_v27_" + STATE.user) || localStorage.getItem("rt_data_v16_" + STATE.user) || localStorage.getItem("rt_data_" + STATE.user), EMPTY_DB); render(); syncNow(true); }
 function toggleFav(idx, isBook) { const item = (isBook ? STATE.data.books : STATE.data.fics)[idx]; if (!item) return; item.Favorite = String(item.Favorite || "").toLowerCase() === "yes" ? "" : "Yes"; saveLocal(); queueAction({ action: "upsert", tab: isBook ? "Books" : "Fics", keyCol: isBook ? "Book Id" : "Identifiers", row: { [isBook ? "Book Id" : "Identifiers"]: isBook ? item["Book Id"] : item.Identifiers, Favorite: item.Favorite } }); render(); if (STATE.detail) renderDetail(); }
 function toggleNeedsUpdate(idx) { const f = STATE.data.fics[idx]; if (!f) return; f["Needs Update"] = String(f["Needs Update"] || "").toLowerCase() === "yes" ? "" : "Yes"; saveLocal(); queueAction({ action: "upsert", tab: "Fics", keyCol: "Identifiers", row: { Identifiers: f.Identifiers, "Needs Update": f["Needs Update"] } }); render(); if (STATE.detail) renderDetail(); }
 function cycleGrade(idx, field) { const f = STATE.data.fics[idx], order = ["", "Green", "Yellow", "Red"]; if (!f) return; f[field] = order[(order.indexOf(String(f[field] || "")) + 1) % order.length]; saveLocal(); queueAction({ action: "upsert", tab: "Fics", keyCol: "Identifiers", row: { Identifiers: f.Identifiers, [field]: f[field] } }); renderDetail(); }
@@ -77,7 +77,7 @@ function renderActiveCard(item, idx, isBook, onHoldView) {
   const actBtn = onHoldView ? `<button class="btn-pill sm" onclick="resumeItem(${idx},${isBook})">Resume</button>` : "", sub = esc(item.Author);
   const row2 = !isBook ? `<div class="pill-row">${item.Rated ? `<span class="pill">${esc(item.Rated)}</span>` : ""}${item.Ship ? `<span class="pill">${esc(item.Ship)}</span>` : ""}<button class="exp-btn" onclick="STATE.expanded['${key}']=!STATE.expanded['${key}'];render()">${isOpen ? "\u25B2" : "\u25BC"}</button></div>` : "";
   const expBox = isOpen && !isBook ? `<div class="exp-box"><button class="btn-pill soft sm" onclick="openListPopup(${idx},'tags')">Tags (${tags.all.length})</button><button class="btn-pill soft sm" onclick="openListPopup(${idx},'chars')">Characters (${chars.length})</button><button class="btn-pill soft sm" onclick="openListPopup(${idx},'rels')">Relationships (${rels.length})</button></div>` : "";
-  return `<div class="card">${needsUpd ? `<div class="update-ribbon"></div>` : ""}<div class="banner-wrap"><img src="${b.src}" style="object-position:${b.pos}" /></div><div class="banner-actions">${actBtn}<button class="round-btn" onclick="togglePlus(event,'${key}')">+</button><button class="round-btn ${fav ? "fav-on" : ""}" onclick="toggleFav(${idx},${isBook})">\u2665</button>${STATE.plusOpen === key ? renderPlusMenu(idx, isBook) : ""}</div><div class="title-box" onclick="openDetail(${idx},${isBook})"><div class="card-title">${esc(item.Title)}</div><div class="card-sub">${sub}</div></div><div class="card-body"><div class="pill-row">${yrPub ? `<span class="pill">${esc(yrPub)}</span>` : ""}${renderDatePill(item, key, isBook)}${prog.pill ? `<span class="pill prog">${esc(prog.pill)}</span>` : ""}${stats}${isBook && item.Genre ? `<span class="pill">${esc(item.Genre)}</span>` : ""}<button class="btn-pill pink sm" style="margin-left:auto" onclick="openFinishModal(${idx},${isBook})">Finish</button></div>${row2}${expBox}</div></div>`;
+  return `<div class="card">${needsUpd ? `<div class="update-ribbon"></div>` : ""}<div class="banner-wrap"><img src="${b.src}" style="object-position:${b.pos}" /></div><div class="banner-actions">${actBtn}<button class="round-btn" onclick="togglePlus(event,'${key}')">+</button>${!fav ? `<button class="round-btn" onclick="toggleFav(${idx},${isBook})">\u2665</button>` : ""}${STATE.plusOpen === key ? renderPlusMenu(idx, isBook) : ""}</div><div class="title-box" onclick="openDetail(${idx},${isBook})"><div class="card-title">${fav ? "\u2665 " : ""}${esc(item.Title)}</div><div class="card-sub">${sub}</div></div><div class="card-body"><div class="pill-row">${yrPub ? `<span class="pill">${esc(yrPub)}</span>` : ""}${renderDatePill(item, key, isBook)}${prog.pill ? `<span class="pill prog">${esc(prog.pill)}</span>` : ""}${stats}${isBook && item.Genre ? `<span class="pill">${esc(item.Genre)}</span>` : ""}<button class="btn-pill pink sm" style="margin-left:auto" onclick="openFinishModal(${idx},${isBook})">Finish</button></div>${row2}${expBox}</div></div>`;
 }
 function renderCompactCard(item, idx, isBook, sub) {
   const fav = String(item.Favorite || "").toLowerCase() === "yes", needsUpd = !isBook && String(item["Needs Update"] || "").toLowerCase() === "yes";
@@ -153,7 +153,7 @@ function renderDetail() {
     const addFn = isBook ? `openLogPagesModal(${idx})` : `openLogChapterModal(${idx})`, wcRow = !isBook ? `<div class="pill-row">${gPill("W", item.W, idx, "W")}${gPill("C", item.C, idx, "C")}</div>` : "";
     paneHtml = `<div class="pill-row" style="justify-content:space-between;margin-bottom:5px"><button class="btn-pill pink sm" onclick="${addFn}">+ Add Log</button>${wcRow}</div>` + (lgs.length ? lgs.map(l => { const ds = fmtDate(l["Date Started"]), df = fmtDate(l["Date Finished"] || l["Local Date"]), dtTxt = ds && df && ds !== df ? ds + " \u2192 " + df : (df || ds), chC = cleanLogField(l["Chapters Read"]), wC = cleanLogField(l["Words Logged"]), pRaw = cleanLogField(l["Pages Read"]) || (isBook ? (cleanLogField(l["Pages Range"]) || (/^\d+-\d+$/.test(wC) ? wC : "")) : ""), pNum = pRaw.includes("-") ? pRaw.split("-").pop() : pRaw, det = [!isBook && chC ? "Ch: " + esc(chC) : "", pNum ? esc(pNum) + "p" : "", !isBook && Number(wC) > 0 ? fmtWords(wC) : ""].filter(Boolean).join(" \u2022 "); return `<div class="log-card"><div style="display:flex;justify-content:space-between;align-items:center"><strong>${esc(dtTxt || "Undated")}</strong>${l["Log ID"] ? `<button class="del-x" onclick="delLog('${esc(l["Log ID"])}')">\u00D7</button>` : ""}</div>${det ? `<div style="font-size:11px;color:var(--muted);margin-top:2px">${det}</div>` : ""}</div>`; }).join("") : `<i>No reading logs yet.</i>`);
   }
-  mc.innerHTML = `${needsUpd ? `<div class="update-ribbon"></div>` : ""}<div class="d-banner"><img src="${b.src}" style="object-position:${b.pos}" /></div><div class="d-acts"><div class="d-ibtn" onclick="STATE.dMenu=!STATE.dMenu;renderDetail()">\u22EF</div><div class="d-ibtn" onclick="closeModal()">\u2715</div></div>${menuHtml}<div class="d-title-box"><div class="card-title">${esc(item.Title)}</div><div class="card-sub">${isBook ? esc(item.Author) : `${esc(item.Author)} \u2022 ${esc(item.Fandom)}`}</div></div><div class="d-body"><div class="pill-row">${metaRow}</div><div class="d-tabs">${tList.map((t, i) => `<button class="d-tab ${i === tab ? "active" : ""}" onclick="STATE.detail.tab=${i};renderDetail()">${t}</button>`).join("")}</div><div class="d-pane">${paneHtml}</div></div>`;
+  mc.innerHTML = `${needsUpd ? `<div class="update-ribbon"></div>` : ""}<div class="d-banner"><img src="${b.src}" style="object-position:${b.pos}" /></div><div class="d-acts"><div class="d-ibtn" onclick="STATE.dMenu=!STATE.dMenu;renderDetail()">\u22EF</div><div class="d-ibtn" onclick="closeModal()">\u2715</div></div>${menuHtml}<div class="d-title-box"><div class="card-title">${fav ? "\u2665 " : ""}${esc(item.Title)}</div><div class="card-sub">${isBook ? esc(item.Author) : `${esc(item.Author)} \u2022 ${esc(item.Fandom)}`}</div></div><div class="d-body"><div class="pill-row">${metaRow}</div><div class="d-tabs">${tList.map((t, i) => `<button class="d-tab ${i === tab ? "active" : ""}" onclick="STATE.detail.tab=${i};renderDetail()">${t}</button>`).join("")}</div><div class="d-pane">${paneHtml}</div></div>`;
 }
 function delLog(logId) { if (!logId || !confirm("Delete this reading log entry?")) return; STATE.data.logs = STATE.data.logs.filter(l => String(l["Log ID"]) !== String(logId)); saveLocal(); queueAction({ action: "delete", tab: "Reading_Log", keyCol: "Log ID", keyVal: logId }); render(); if (STATE.detail) renderDetail(); }
 function sendToChar(idx) { queueAction({ action: "sendToChar", fic: STATE.data.fics[idx] }); alert("Sent to Char TBR."); }
@@ -279,36 +279,13 @@ function render() {
     mv.innerHTML = `<div class="sec-head">LINKS (${STATE.data.down.length})</div><div class="subbar" style="border-radius:12px"><input id="downUrl" type="url" placeholder="Paste AO3 or book URL..."><button class="btn-pill pink sm" onclick="addDownLink()">+ Add</button></div>` + (STATE.data.down.length ? STATE.data.down.map(d => `<div class="card compact-card"><div class="cmp-inner" style="flex-direction:row;justify-content:space-between;align-items:center"><div><div class="card-title">${esc(d.URL)}</div><div class="card-sub">Added: ${esc(fmtDate(d["Added At"]))}</div></div>${d["Down ID"] ? `<button class="del-x" onclick="delDownLink('${esc(d["Down ID"])}')">\u00D7</button>` : ""}</div></div>`).join("") : `<div class="sec-head">No links queued.</div>`);
   }
 }
-let _calH = 778, _navPad = 8;
-function stepCal(dH, dN) {
-  _calH = Math.max(700, Math.min(860, _calH + dH));
-  _navPad = Math.max(0, Math.min(44, _navPad + dN));
-  const nav = document.getElementById("tabbar");
-  if (nav) nav.style.padding = `3px 44px ${_navPad}px`;
-  document.getElementById("calOv")?.remove();
-  toggleCalOverlay();
-}
-function toggleCalOverlay() {
-  const ex = document.getElementById("calOv");
-  if (ex) { ex.remove(); return; }
-  const ov = document.createElement("div"); ov.id = "calOv"; ov.className = "cal-ov";
-  ov.style.height = _calH + "px";
-  const tb = document.querySelector(".topbar")?.getBoundingClientRect(), nav = document.getElementById("tabbar")?.getBoundingClientRect();
-  const cards = Array.from(document.querySelectorAll("#mainView .card")), lastC = cards[cards.length - 1]?.getBoundingClientRect();
-  const freeH = nav && lastC ? Math.round(nav.top - lastC.bottom) : 0;
-  let h = `<div class="cal-hi"></div>`;
-  if (tb) h += `<div class="cal-tag" style="top:${Math.round(tb.bottom)+2}px;left:10px">VP:${window.innerWidth}x${window.innerHeight} | FrameH:${_calH}px <button onclick="stepCal(-2,0)">-2</button><button onclick="stepCal(2,0)">+2</button></div>`;
-  cards.forEach((c, i) => { const r = c.getBoundingClientRect(), bn = c.querySelector(".banner-wrap")?.getBoundingClientRect(), gap = i > 0 ? Math.round(r.top - cards[i-1].getBoundingClientRect().bottom) : 0; h += `<div class="cal-tag" style="top:${Math.round(r.top)+4}px;left:12px">C${i+1}: ${Math.round(r.height)}px${bn ? " | Ban:"+Math.round(bn.height)+"px" : ""}${i>0 ? " | Gap:"+gap+"px" : ""}</div>`; });
-  if (nav) h += `<div class="cal-tag" style="bottom:44px;left:10px">FreeGap:${freeH}px | NavPad:${_navPad}px <button onclick="stepCal(0,-2)">-2</button><button onclick="stepCal(0,2)">+2</button></div>`;
-  ov.innerHTML = h; document.body.appendChild(ov);
-}
 function initUI() {
   document.querySelectorAll("#tabbar .tab").forEach(b => b.onclick = () => { STATE.search = ""; document.getElementById("sfDrawer").classList.add("hidden"); document.querySelectorAll("#tabbar .tab").forEach(x => x.classList.remove("active")); b.classList.add("active"); STATE.tab = b.dataset.tab; render(); });
   document.getElementById("sfToggle").onclick = e => { e.stopPropagation(); document.getElementById("navDrawer").classList.add("hidden"); const fb = document.getElementById("sfDrawer"); fb.classList.toggle("hidden"); if (!fb.classList.contains("hidden")) { renderSortFilter(); document.getElementById("searchInput")?.focus(); } };
-  document.getElementById("menuBtn").onclick = e => { e.stopPropagation(); document.getElementById("sfDrawer").classList.add("hidden"); const dr = document.getElementById("navDrawer"); dr.classList.toggle("hidden"); dr.innerHTML = `<button onclick="document.getElementById('navDrawer').classList.add('hidden');STATE.tab='down';render()">Links</button><button onclick="document.getElementById('navDrawer').classList.add('hidden');STATE.tab='onhold';render()">Holds</button><button onclick="document.getElementById('navDrawer').classList.add('hidden');STATE.tab='stats';render()">Stats</button><button onclick="document.getElementById('navDrawer').classList.add('hidden');openSetupModal()">Setup</button><button onclick="document.getElementById('navDrawer').classList.add('hidden');toggleCalOverlay()">Ruler</button>`; };
+  document.getElementById("menuBtn").onclick = e => { e.stopPropagation(); document.getElementById("sfDrawer").classList.add("hidden"); const dr = document.getElementById("navDrawer"); dr.classList.toggle("hidden"); dr.innerHTML = `<button onclick="document.getElementById('navDrawer').classList.add('hidden');STATE.tab='down';render()">Links</button><button onclick="document.getElementById('navDrawer').classList.add('hidden');STATE.tab='onhold';render()">Holds</button><button onclick="document.getElementById('navDrawer').classList.add('hidden');STATE.tab='stats';render()">Stats</button><button onclick="document.getElementById('navDrawer').classList.add('hidden');openSetupModal()">Setup</button>`; };
   document.getElementById("modalBackdrop").onclick = e => { if (e.target.id === "modalBackdrop") closeModal(); };
   document.body.onclick = e => { if (!e.target.closest("#navDrawer") && !e.target.closest("#menuBtn")) document.getElementById("navDrawer").classList.add("hidden"); if (!e.target.closest("#sfDrawer") && !e.target.closest("#sfToggle")) { STATE.sfPop = null; document.getElementById("sfDrawer").classList.add("hidden"); } if (STATE.plusOpen && !e.target.closest(".plus-menu") && !e.target.closest(".round-btn")) { STATE.plusOpen = null; document.querySelectorAll(".plus-menu").forEach(m => m.remove()); } };
-  if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js?v=26").catch(() => {});
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js?v=27").catch(() => {});
   render(); syncNow(false);
 }
 initUI();
