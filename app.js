@@ -14,15 +14,15 @@ const BANNERS = [
 ];
 const BOOK_BANNER = { src: "./banners/books.jpg", pos: "center 82%" };
 const initUser = localStorage.getItem("rt_user") || localStorage.getItem("rt_profile") || "taylor";
-const initDataRaw = localStorage.getItem("rt_data_v21_" + initUser) || localStorage.getItem("rt_data_v16_" + initUser) || localStorage.getItem("rt_data_" + initUser);
+const initDataRaw = localStorage.getItem("rt_data_v22_" + initUser) || localStorage.getItem("rt_data_v16_" + initUser) || localStorage.getItem("rt_data_" + initUser);
 let STATE = {
   user: initUser, url: localStorage.getItem("rt_webapp_url") || API_URL,
-  tab: "reading", bookSub: "reading", search: "", sort: "default",
-  chip: "ALL", fandom: "", ship: "", genre: "", dateModes: {}, expanded: {},
+  tab: "reading", bookSub: "reading", search: "", sort: "author", sortDir: 1,
+  toggles: [], fandoms: [], ships: [], chars: [], ratings: [], genres: [], sfPop: null, dateModes: {}, expanded: {},
   tagOpen: { g1: false, g2: false }, plusOpen: null, detail: null,
   dMenu: false, listIdx: null, lastErr: "",
   data: safeParse(initDataRaw, EMPTY_DB), chapters: {},
-  queue: safeParse(localStorage.getItem("rt_queue_v21") || localStorage.getItem("rt_queue_v16") || localStorage.getItem("rt_queue"), "[]")
+  queue: safeParse(localStorage.getItem("rt_queue_v22") || localStorage.getItem("rt_queue_v16") || localStorage.getItem("rt_queue"), "[]")
 };
 function normId(v) { return String(v || "").trim().replace(/^url:/i, "").replace(/^https?:\/\//i, "").replace(/\/+$/, "").toLowerCase(); }
 function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "'" }[c])); }
@@ -42,26 +42,26 @@ function formatStatsPill(fic, hasProg, isWipTab) { const st = String(fic["Short 
 function renderDatePill(item, key, isBook) { const mode = STATE.dateModes[key] || (isBook ? "read" : "pub"), raw = isBook ? (mode === "start" ? (item["Date Started"] || item["Date Read"]) : (item["Date Read"] || item["Date Started"])) : (mode === "upd" ? (item["Date Updated"] || item["Date Published"]) : (item["Date Published"] || item["Date Updated"])), val = fmtDate(raw), cls = (!isBook && mode === "upd") || (isBook && mode === "start") ? "pill purple tap" : "pill tap"; return val ? `<span class="${cls}" onclick="toggleDate(event,'${esc(key)}',${isBook})">${esc(val)}</span>` : ""; }
 function toggleDate(e, key, isBook) { e.stopPropagation(); const cur = STATE.dateModes[key] || (isBook ? "read" : "pub"); STATE.dateModes[key] = isBook ? (cur === "read" ? "start" : "read") : (cur === "pub" ? "upd" : "pub"); render(); if (STATE.detail) renderDetail(); }
 function saveLocal() {
-  const keep = ["rt_data_v21_" + STATE.user, "rt_queue_v21"];
+  const keep = ["rt_data_v22_" + STATE.user, "rt_queue_v22"];
   for (let i = localStorage.length - 1; i >= 0; i--) {
     const k = localStorage.key(i);
     if (k && (k.startsWith("rt_data_") || k.startsWith("rt_queue")) && !keep.includes(k)) localStorage.removeItem(k);
   }
   try {
-    localStorage.setItem("rt_data_v21_" + STATE.user, JSON.stringify(STATE.data));
-    localStorage.setItem("rt_queue_v21", JSON.stringify(STATE.queue));
+    localStorage.setItem("rt_data_v22_" + STATE.user, JSON.stringify(STATE.data));
+    localStorage.setItem("rt_queue_v22", JSON.stringify(STATE.queue));
   } catch (e) {
     for (let i = localStorage.length - 1; i >= 0; i--) {
       const k = localStorage.key(i);
       if (k && k.startsWith("rt_data_")) localStorage.removeItem(k);
     }
-    try { localStorage.setItem("rt_data_v21_" + STATE.user, JSON.stringify(STATE.data)); } catch {}
+    try { localStorage.setItem("rt_data_v22_" + STATE.user, JSON.stringify(STATE.data)); } catch {}
   }
 }
 function queueAction(act) { STATE.queue.push({ ...act, profile: STATE.user }); saveLocal(); flushQueue(); }
 async function flushQueue() { if (!STATE.queue.length || !STATE.url) return; const pill = document.getElementById("syncPill"); if (pill) { pill.textContent = "Syncing..."; pill.className = "sync-pill"; } while (STATE.queue.length) { const act = STATE.queue[0], payload = { key: API_KEY, user: act.profile || STATE.user, ...act }; delete payload.profile; try { const res = await fetch(STATE.url, { method: "POST", body: JSON.stringify(payload) }), j = await res.json(); if (!j || !j.ok) { STATE.lastErr = j?.error || "POST rejected"; break; } STATE.queue.shift(); saveLocal(); } catch (e) { STATE.lastErr = String(e?.message || e); break; } } if (pill) { pill.textContent = STATE.queue.length ? `Queued (${STATE.queue.length})` : "Synced"; pill.className = STATE.queue.length ? "sync-pill err" : "sync-pill ok"; } }
-async function syncNow(manual) { const pill = document.getElementById("syncPill"); if (pill) { pill.textContent = "Syncing..."; pill.className = "sync-pill"; } try { const r2 = await fetch("./chapters.json?v=21"); if (r2 && r2.ok) { const j2 = await r2.json(), map = {}; (j2.chapters || []).forEach(c => { const k = normId(c[0]); if (k) (map[k] = map[k] || []).push(c); }); STATE.chapters = map; } } catch {} await flushQueue(); try { const r1 = await fetch(`${STATE.url}?key=${API_KEY}&user=${STATE.user}`), raw = await r1.json(), js = (raw && raw.data) ? raw.data : raw; if (js && (js.fics || js.Fics)) { STATE.data = { fics: js.fics || js.Fics || [], books: js.books || js.Books || [], logs: js.logs || js.Reading_Log || [], quotes: js.quotes || js.Quotes || [], notes: js.notes || js.Notes || [], down: js.down || js.Down || [] }; STATE.lastErr = ""; saveLocal(); } if (pill) { pill.textContent = "Synced"; pill.className = "sync-pill ok"; } render(); } catch (e) { STATE.lastErr = String(e?.message || e); if (pill) { pill.textContent = manual ? "Offline" : "Cached"; pill.className = "sync-pill err"; } render(); } }
-function toggleUser() { STATE.user = STATE.user === "taylor" ? "char" : "taylor"; localStorage.setItem("rt_user", STATE.user); STATE.data = safeParse(localStorage.getItem("rt_data_v21_" + STATE.user) || localStorage.getItem("rt_data_v16_" + STATE.user) || localStorage.getItem("rt_data_" + STATE.user), EMPTY_DB); render(); syncNow(true); }
+async function syncNow(manual) { const pill = document.getElementById("syncPill"); if (pill) { pill.textContent = "Syncing..."; pill.className = "sync-pill"; } try { const r2 = await fetch("./chapters.json?v=22"); if (r2 && r2.ok) { const j2 = await r2.json(), map = {}; (j2.chapters || []).forEach(c => { const k = normId(c[0]); if (k) (map[k] = map[k] || []).push(c); }); STATE.chapters = map; } } catch {} await flushQueue(); try { const r1 = await fetch(`${STATE.url}?key=${API_KEY}&user=${STATE.user}`), raw = await r1.json(), js = (raw && raw.data) ? raw.data : raw; if (js && (js.fics || js.Fics)) { STATE.data = { fics: js.fics || js.Fics || [], books: js.books || js.Books || [], logs: js.logs || js.Reading_Log || [], quotes: js.quotes || js.Quotes || [], notes: js.notes || js.Notes || [], down: js.down || js.Down || [] }; STATE.lastErr = ""; saveLocal(); } if (pill) { pill.textContent = "Synced"; pill.className = "sync-pill ok"; } render(); } catch (e) { STATE.lastErr = String(e?.message || e); if (pill) { pill.textContent = manual ? "Offline" : "Cached"; pill.className = "sync-pill err"; } render(); } }
+function toggleUser() { STATE.user = STATE.user === "taylor" ? "char" : "taylor"; localStorage.setItem("rt_user", STATE.user); STATE.data = safeParse(localStorage.getItem("rt_data_v22_" + STATE.user) || localStorage.getItem("rt_data_v16_" + STATE.user) || localStorage.getItem("rt_data_" + STATE.user), EMPTY_DB); render(); syncNow(true); }
 function toggleFav(idx, isBook) { const item = (isBook ? STATE.data.books : STATE.data.fics)[idx]; if (!item) return; item.Favorite = String(item.Favorite || "").toLowerCase() === "yes" ? "" : "Yes"; saveLocal(); queueAction({ action: "upsert", tab: isBook ? "Books" : "Fics", keyCol: isBook ? "Book Id" : "Identifiers", row: { [isBook ? "Book Id" : "Identifiers"]: isBook ? item["Book Id"] : item.Identifiers, Favorite: item.Favorite } }); render(); if (STATE.detail) renderDetail(); }
 function toggleNeedsUpdate(idx) { const f = STATE.data.fics[idx]; if (!f) return; f["Needs Update"] = String(f["Needs Update"] || "").toLowerCase() === "yes" ? "" : "Yes"; saveLocal(); queueAction({ action: "upsert", tab: "Fics", keyCol: "Identifiers", row: { Identifiers: f.Identifiers, "Needs Update": f["Needs Update"] } }); render(); if (STATE.detail) renderDetail(); }
 function cycleGrade(idx, field) { const f = STATE.data.fics[idx], order = ["", "Green", "Yellow", "Red"]; if (!f) return; f[field] = order[(order.indexOf(String(f[field] || "")) + 1) % order.length]; saveLocal(); queueAction({ action: "upsert", tab: "Fics", keyCol: "Identifiers", row: { Identifiers: f.Identifiers, [field]: f[field] } }); renderDetail(); }
@@ -188,35 +188,69 @@ function submitPastRead(idx, isBook) { const item = isBook ? STATE.data.books[id
 function openSetupModal() { const mc = document.getElementById("modalCard"); mc.classList.add("auto-h"); mc.innerHTML = `<div class="form-box"><h3>Backend Setup</h3><label>Apps Script Web App URL<input id="setUrl" type="url" value="${esc(STATE.url)}"></label>${STATE.lastErr ? `<div style="font-size:11px;color:#b91c1c">Last error: ${esc(STATE.lastErr)}</div>` : ""}<div class="row-btns"><button class="btn-pill" onclick="closeModal()">Cancel</button><button class="btn-pill pink" onclick="STATE.url=document.getElementById('setUrl').value.trim()||API_URL;localStorage.setItem('rt_webapp_url',STATE.url);closeModal();syncNow(true)">Save &amp; Sync</button></div></div>`; document.getElementById("modalBackdrop").classList.remove("hidden"); }
 function addDownLink() { const inp = document.getElementById("downUrl"), u = (inp?.value || "").trim(); if (!u) return; const row = { "Down ID": "dn_" + Date.now(), URL: u, "Added At": todayStr() }; STATE.data.down.push(row); saveLocal(); queueAction({ action: "upsert", tab: "Down", keyCol: "Down ID", row }); render(); }
 function delDownLink(id) { STATE.data.down = STATE.data.down.filter(d => String(d["Down ID"]) !== String(id)); saveLocal(); queueAction({ action: "delete", tab: "Down", keyCol: "Down ID", keyVal: id }); render(); }
+const FIC_SORTS = [["author","Author"],["title","Title"],["words","Words"],["upd","Date Updated"],["pub","Date Published"]];
+const BOOK_SORTS = [["author","Author"],["title","Title"],["pages","Pages"],["read","Date Read"],["pub","Year Published"]];
+function toggleArr(arr, v) { const i = arr.indexOf(v); if (i >= 0) arr.splice(i, 1); else arr.push(v); }
+function setSort(k) { if (STATE.sort === k) STATE.sortDir *= -1; else { STATE.sort = k; STATE.sortDir = 1; } STATE.sfPop = null; renderSortFilter(); render(); }
+function toggleSfPop(k, e) { if (e) e.stopPropagation(); STATE.sfPop = STATE.sfPop === k ? null : k; renderSortFilter(); }
+function clearSfGroup(k) { if (k === "fandom") STATE.fandoms = []; if (k === "ship") STATE.ships = []; if (k === "char") STATE.chars = []; if (k === "rating") STATE.ratings = []; if (k === "genre") STATE.genres = []; renderSortFilter(); render(); }
 function renderSortFilter() {
-  const fb = document.getElementById("sfDrawer");
-  const chips = STATE.tab === "books" ? ["ALL", "Favorites"] : ["ALL", "Needs Update", "Favorites", "On Kobo"];
-  const cHtml = `<div class="sf-chips-inline">${chips.map(c => `<button class="chip ${STATE.chip===c?"active":""}" onclick="STATE.chip='${c}';renderSortFilter();render()">${c}</button>`).join("")}</div>`;
-  const sRow = `<div class="sf-top-row"><div class="sf-search-box"><input id="searchInput" type="search" value="${esc(STATE.search)}" placeholder="Search..." oninput="STATE.search=this.value;render()" autocomplete="off" /><button class="text-btn" onclick="STATE.search='';renderSortFilter();render()">&#10005;</button></div>${cHtml}</div>`;
-  if (STATE.tab === "books") { const genres = [...new Set(STATE.data.books.map(b => b.Genre).filter(Boolean))].sort(); fb.innerHTML = sRow + `<div class="sf-grid"><select onchange="STATE.sort=this.value;render()"><option value="default" ${STATE.sort==="default"?"selected":""}>Sort: Default</option><option value="upd" ${STATE.sort==="upd"?"selected":""}>Date Read</option><option value="pub" ${STATE.sort==="pub"?"selected":""}>Year Published</option><option value="w_desc" ${STATE.sort==="w_desc"?"selected":""}>Pages (Most)</option><option value="w_asc" ${STATE.sort==="w_asc"?"selected":""}>Pages (Least)</option><option value="title" ${STATE.sort==="title"?"selected":""}>Title (A\u2013Z)</option><option value="author" ${STATE.sort==="author"?"selected":""}>Author (A\u2013Z)</option></select><select onchange="STATE.genre=this.value;render()"><option value="">All Genres</option>${genres.map(g => `<option value="${esc(g)}" ${STATE.genre===g?"selected":""}>${esc(g)}</option>`).join("")}</select></div>`; return; }
-  const fandoms = [...new Set(STATE.data.fics.map(f => f.Fandom).filter(Boolean))].sort(), ships = [...new Set(STATE.data.fics.map(f => f.Ship).filter(Boolean))].sort();
-  fb.innerHTML = sRow + `<div class="sf-grid-3"><select onchange="STATE.sort=this.value;render()"><option value="default" ${STATE.sort==="default"?"selected":""}>Sort: Default</option><option value="upd" ${STATE.sort==="upd"?"selected":""}>Date Updated</option><option value="pub" ${STATE.sort==="pub"?"selected":""}>Date Published</option><option value="w_desc" ${STATE.sort==="w_desc"?"selected":""}>Words (Longest)</option><option value="w_asc" ${STATE.sort==="w_asc"?"selected":""}>Words (Shortest)</option><option value="title" ${STATE.sort==="title"?"selected":""}>Title (A\u2013Z)</option><option value="author" ${STATE.sort==="author"?"selected":""}>Author (A\u2013Z)</option></select><select onchange="STATE.fandom=this.value;render()"><option value="">Fandoms</option>${fandoms.map(fd => `<option value="${esc(fd)}" ${STATE.fandom===fd?"selected":""}>${esc(fd)}</option>`).join("")}</select><select onchange="STATE.ship=this.value;render()"><option value="">Ships</option>${ships.map(sh => `<option value="${esc(sh)}" ${STATE.ship===sh?"selected":""}>${esc(sh)}</option>`).join("")}</select></div>`;
+  const fb = document.getElementById("sfDrawer"), isB = STATE.tab === "books", sList = isB ? BOOK_SORTS : FIC_SORTS;
+  const curLbl = (sList.find(x => x[0] === STATE.sort) || sList[0])[1].replace("Date ", "").replace("Year ", "");
+  const sortHtml = `<div class="sort-split"><button onclick="toggleSfPop('sort',event)">${esc(curLbl)}</button><button class="dir-btn" onclick="STATE.sortDir*=-1;renderSortFilter();render()">${STATE.sortDir === 1 ? "\u2191" : "\u2193"}</button></div>`;
+  const tDefs = isB ? [["fav","Favorite"]] : [["upd","Update"],["fav","Favorite"],["kobo","Kobo"]];
+  const togHtml = tDefs.map(([k, l]) => `<button class="chip ${STATE.toggles.includes(k)?"active":""}" onclick="toggleArr(STATE.toggles,'${k}');renderSortFilter();render()">${l}</button>`).join("");
+  const row1 = `<div class="sf-top-row"><div class="sf-search-box"><input id="searchInput" type="search" value="${esc(STATE.search)}" placeholder="Search..." oninput="STATE.search=this.value;render()" autocomplete="off" />${STATE.search ? `<button class="text-btn" onclick="STATE.search='';renderSortFilter();render()">&#10005;</button>` : ""}</div>${sortHtml}${togHtml}</div>`;
+  const r2Btn = (k, lbl, arr) => `<button class="chip ${arr.length?"active":""}" onclick="toggleSfPop('${k}',event)">${lbl}${arr.length ? " (" + arr.length + ")" : ""} \u25BE</button>`;
+  const row2 = isB ? `<div class="sf-row2-1">${r2Btn("genre","Genre",STATE.genres)}</div>` : `<div class="sf-row2-4">${r2Btn("fandom","Fandom",STATE.fandoms)}${r2Btn("ship","Ship",STATE.ships)}${r2Btn("char","Character",STATE.chars)}${r2Btn("rating","Rating",STATE.ratings)}</div>`;
+  let popHtml = "";
+  if (STATE.sfPop === "sort") {
+    popHtml = `<div class="sf-pop" onclick="event.stopPropagation()"><div class="sf-pop-head"><span>Sort By</span><button class="btn-pill sm" onclick="STATE.sfPop=null;renderSortFilter()">Done</button></div><div class="sf-pop-grid">${sList.map(([k, l]) => `<button class="chip ${STATE.sort===k?"active":""}" onclick="setSort('${k}')">${esc(l)}${STATE.sort===k ? (STATE.sortDir===1?" \u2191":" \u2193") : ""}</button>`).join("")}</div></div>`;
+  } else if (STATE.sfPop) {
+    const map = {
+      fandom: ["Fandom", STATE.fandoms, [...new Set(STATE.data.fics.map(f => String(f.Fandom || "").trim()).filter(Boolean))].sort()],
+      ship: ["Ship", STATE.ships, [...new Set(STATE.data.fics.map(f => String(f.Ship || "").trim()).filter(Boolean))].sort()],
+      char: ["Character", STATE.chars, [...new Set(STATE.data.fics.flatMap(f => String(f.Characters || "").split(",").map(s => s.trim())).filter(Boolean))].sort()],
+      rating: ["Rating", STATE.ratings, [...new Set(STATE.data.fics.map(f => String(f.Rated || "").trim()).filter(Boolean))].sort()],
+      genre: ["Genre", STATE.genres, [...new Set(STATE.data.books.map(b => String(b.Genre || "").trim()).filter(Boolean))].sort()]
+    }[STATE.sfPop];
+    if (map) { const [title, sel, opts] = map; popHtml = `<div class="sf-pop" onclick="event.stopPropagation()"><div class="sf-pop-head"><span>${title}${sel.length?" ("+sel.length+")":""}</span><div style="display:flex;gap:5px">${sel.length?`<button class="btn-pill sm" onclick="clearSfGroup('${STATE.sfPop}')">Clear</button>`:""}<button class="btn-pill pink sm" onclick="STATE.sfPop=null;renderSortFilter()">Done</button></div></div><div class="sf-pop-grid">${opts.map(o => `<button class="chip ${sel.includes(o)?"active":""}" onclick="toggleArr(STATE.${STATE.sfPop==='char'?'chars':STATE.sfPop+'s'},'${esc(o).replace(/'/g,"\\'")}');renderSortFilter();render()">${esc(o)}</button>`).join("")}</div></div>`; }
+  }
+  fb.innerHTML = row1 + row2 + popHtml;
 }
+function cmpStr(a, b) { return String(a || "").localeCompare(String(b || ""), undefined, { sensitivity: "base" }); }
 function filterAndSortFics(list) {
-  const q = STATE.search.trim().toLowerCase(), cleanT = s => String(s || "").replace(/^[^a-z0-9]+/i, "");
-  const out = list.filter(({ item }) => { if (q && ![item.Title, item.Author, item.Fandom, item.Ship, item.Tags, item.Characters].join(" ").toLowerCase().includes(q)) return false; if (STATE.fandom && item.Fandom !== STATE.fandom) return false; if (STATE.ship && item.Ship !== STATE.ship) return false; if (STATE.chip === "Needs Update" && String(item["Needs Update"] || "").toLowerCase() !== "yes") return false; if (STATE.chip === "Favorites" && String(item.Favorite || "").toLowerCase() !== "yes") return false; if (STATE.chip === "On Kobo" && String(item["On Kobo"] || "").toLowerCase() !== "yes") return false; return true; });
-  if (STATE.sort === "upd") out.sort((a, b) => String(b.item["Date Updated"] || "").localeCompare(String(a.item["Date Updated"] || "")));
-  if (STATE.sort === "pub") out.sort((a, b) => String(b.item["Date Published"] || "").localeCompare(String(a.item["Date Published"] || "")));
-  if (STATE.sort === "w_desc") out.sort((a, b) => (Number(b.item.Words) || 0) - (Number(a.item.Words) || 0));
-  if (STATE.sort === "w_asc") out.sort((a, b) => (Number(a.item.Words) || 0) - (Number(b.item.Words) || 0));
-  if (STATE.sort === "title") out.sort((a, b) => cleanT(a.item.Title).localeCompare(cleanT(b.item.Title)));
-  if (STATE.sort === "author") out.sort((a, b) => String(a.item.Author || "").localeCompare(String(b.item.Author || "")));
+  const q = STATE.search.trim().toLowerCase(), cleanT = s => String(s || "").replace(/^[^a-z0-9]+/i, ""), d = STATE.sortDir;
+  const out = list.filter(({ item }) => {
+    if (q && ![item.Title, item.Author, item.Fandom, item.Ship, item.Tags, item.Characters].join(" ").toLowerCase().includes(q)) return false;
+    if (STATE.toggles.includes("upd") && String(item["Needs Update"] || "").toLowerCase() !== "yes") return false;
+    if (STATE.toggles.includes("fav") && String(item.Favorite || "").toLowerCase() !== "yes") return false;
+    if (STATE.toggles.includes("kobo") && String(item["On Kobo"] || "").toLowerCase() !== "yes") return false;
+    if (STATE.fandoms.length && !STATE.fandoms.includes(String(item.Fandom || "").trim())) return false;
+    if (STATE.ships.length && !STATE.ships.includes(String(item.Ship || "").trim())) return false;
+    if (STATE.ratings.length && !STATE.ratings.includes(String(item.Rated || "").trim())) return false;
+    if (STATE.chars.length) { const fc = String(item.Characters || "").split(",").map(s => s.trim()); if (!fc.some(c => STATE.chars.includes(c))) return false; }
+    return true;
+  });
+  out.sort((a, b) => {
+    if (STATE.sort === "title") return d * cmpStr(cleanT(a.item.Title), cleanT(b.item.Title));
+    if (STATE.sort === "words") return d * ((Number(a.item.Words) || 0) - (Number(b.item.Words) || 0));
+    if (STATE.sort === "upd") return d * cmpStr(a.item["Date Updated"], b.item["Date Updated"]);
+    if (STATE.sort === "pub") return d * cmpStr(a.item["Date Published"], b.item["Date Published"]);
+    return d * cmpStr(a.item.Author, b.item.Author);
+  });
   return out;
 }
 function filterAndSortBooks(list) {
-  const q = STATE.search.trim().toLowerCase(), cleanT = s => String(s || "").replace(/^[^a-z0-9]+/i, "");
-  const out = list.filter(({ item }) => (!q || [item.Title, item.Author, item.Genre, item["Year Published"]].join(" ").toLowerCase().includes(q)) && (!STATE.genre || item.Genre === STATE.genre) && (STATE.chip !== "Favorites" || String(item.Favorite || "").toLowerCase() === "yes"));
-  if (STATE.sort === "upd") out.sort((a, b) => String(b.item["Date Read"] || b.item["Date Started"] || "").localeCompare(String(a.item["Date Read"] || a.item["Date Started"] || "")));
-  if (STATE.sort === "pub") out.sort((a, b) => String(b.item["Year Published"] || "").localeCompare(String(a.item["Year Published"] || "")));
-  if (STATE.sort === "w_desc") out.sort((a, b) => (Number(b.item["Number of Pages"]) || 0) - (Number(a.item["Number of Pages"]) || 0));
-  if (STATE.sort === "w_asc") out.sort((a, b) => (Number(a.item["Number of Pages"]) || 0) - (Number(b.item["Number of Pages"]) || 0));
-  if (STATE.sort === "title") out.sort((a, b) => cleanT(a.item.Title).localeCompare(cleanT(b.item.Title)));
-  if (STATE.sort === "author") out.sort((a, b) => String(a.item.Author || "").localeCompare(String(b.item.Author || "")));
+  const q = STATE.search.trim().toLowerCase(), cleanT = s => String(s || "").replace(/^[^a-z0-9]+/i, ""), d = STATE.sortDir;
+  const out = list.filter(({ item }) => (!q || [item.Title, item.Author, item.Genre, item["Year Published"]].join(" ").toLowerCase().includes(q)) && (!STATE.genres.length || STATE.genres.includes(String(item.Genre || "").trim())) && (!STATE.toggles.includes("fav") || String(item.Favorite || "").toLowerCase() === "yes"));
+  out.sort((a, b) => {
+    if (STATE.sort === "title") return d * cmpStr(cleanT(a.item.Title), cleanT(b.item.Title));
+    if (STATE.sort === "pages") return d * ((Number(a.item["Number of Pages"]) || 0) - (Number(b.item["Number of Pages"]) || 0));
+    if (STATE.sort === "read") return d * cmpStr(a.item["Date Read"] || a.item["Date Started"], b.item["Date Read"] || b.item["Date Started"]);
+    if (STATE.sort === "pub") return d * cmpStr(a.item["Year Published"], b.item["Year Published"]);
+    return d * cmpStr(a.item.Author, b.item.Author);
+  });
   return out;
 }
 function render() {
@@ -269,10 +303,10 @@ function toggleCalOverlay() {
 function initUI() {
   document.querySelectorAll("#tabbar .tab").forEach(b => b.onclick = () => { STATE.search = ""; document.getElementById("sfDrawer").classList.add("hidden"); document.querySelectorAll("#tabbar .tab").forEach(x => x.classList.remove("active")); b.classList.add("active"); STATE.tab = b.dataset.tab; render(); });
   document.getElementById("sfToggle").onclick = e => { e.stopPropagation(); document.getElementById("navDrawer").classList.add("hidden"); const fb = document.getElementById("sfDrawer"); fb.classList.toggle("hidden"); if (!fb.classList.contains("hidden")) { renderSortFilter(); document.getElementById("searchInput")?.focus(); } };
-  document.getElementById("menuBtn").onclick = e => { e.stopPropagation(); document.getElementById("sfDrawer").classList.add("hidden"); const dr = document.getElementById("navDrawer"); dr.classList.toggle("hidden"); dr.innerHTML = `<button onclick="document.getElementById('navDrawer').classList.add('hidden');STATE.tab='down';render()">Links</button><button onclick="document.getElementById('navDrawer').classList.add('hidden');STATE.tab='onhold';render()">Holds</button><button onclick="document.getElementById('navDrawer').classList.add('hidden');STATE.tab='stats';render()">Stats</button><button onclick="document.getElementById('navDrawer').classList.add('hidden');openSetupModal()">Setup</button>`; };
+  document.getElementById("menuBtn").onclick = e => { e.stopPropagation(); document.getElementById("sfDrawer").classList.add("hidden"); const dr = document.getElementById("navDrawer"); dr.classList.toggle("hidden"); dr.innerHTML = `<button onclick="document.getElementById('navDrawer').classList.add('hidden');STATE.tab='down';render()">Links</button><button onclick="document.getElementById('navDrawer').classList.add('hidden');STATE.tab='onhold';render()">Holds</button><button onclick="document.getElementById('navDrawer').classList.add('hidden');STATE.tab='stats';render()">Stats</button><button onclick="document.getElementById('navDrawer').classList.add('hidden');openSetupModal()">Setup</button><button onclick="document.getElementById('navDrawer').classList.add('hidden');toggleCalOverlay()">Ruler</button>`; };
   document.getElementById("modalBackdrop").onclick = e => { if (e.target.id === "modalBackdrop") closeModal(); };
-  document.body.onclick = e => { if (!e.target.closest("#navDrawer") && !e.target.closest("#menuBtn")) document.getElementById("navDrawer").classList.add("hidden"); if (!e.target.closest("#sfDrawer") && !e.target.closest("#sfToggle")) document.getElementById("sfDrawer").classList.add("hidden"); if (STATE.plusOpen && !e.target.closest(".plus-menu") && !e.target.closest(".round-btn")) { STATE.plusOpen = null; document.querySelectorAll(".plus-menu").forEach(m => m.remove()); } };
-  if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js?v=21").catch(() => {});
+  document.body.onclick = e => { if (!e.target.closest("#navDrawer") && !e.target.closest("#menuBtn")) document.getElementById("navDrawer").classList.add("hidden"); if (!e.target.closest("#sfDrawer") && !e.target.closest("#sfToggle")) { STATE.sfPop = null; document.getElementById("sfDrawer").classList.add("hidden"); } if (STATE.plusOpen && !e.target.closest(".plus-menu") && !e.target.closest(".round-btn")) { STATE.plusOpen = null; document.querySelectorAll(".plus-menu").forEach(m => m.remove()); } };
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js?v=22").catch(() => {});
   render(); syncNow(false);
 }
 initUI();
