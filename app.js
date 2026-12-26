@@ -1,4 +1,4 @@
-const API_URL = "https://google.com";
+const API_URL = "https://google.com/macros/s/AKfycbw7n1e9DtQuqQrmGoWGF8zr3WgNAtmgL6TwJpHLUhOoA1iEsmhWIRNf43tkrL74rPnK/exec";
 const API_KEY = "28100cb35c5d457691ca4f549b240d27";
 const BANNERS = [
   { k: "doctor who", src: "./banners/doctor_who.jpg", pos: "center 48%", cls: "fan-dw" },
