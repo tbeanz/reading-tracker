@@ -9,7 +9,7 @@
   <title>ReadTrack</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="./icons/icon-192.png" />
-  <link rel="stylesheet" href="./style.css?v=19" />
+  <link rel="stylesheet" href="./style.css?v=20" />
 </head>
 <body>
   <header class="topbar">
@@ -18,8 +18,12 @@
       <div class="sync-pill" id="syncPill" onclick="syncNow(true)">Synced</div>
     </div>
     <div class="topbar-right">
-      <button id="sfToggle" class="combo-btn" aria-label="Search and Filter">&#128269; &#9662;</button>
-      <button id="menuBtn" class="icon-btn" aria-label="Menu">&#9776;</button>
+      <button id="sfToggle" class="icon-btn" aria-label="Search and Filter">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><line x1="2" y1="4" x2="14" y2="4" stroke="#fff" stroke-width="2.1" stroke-linecap="round"/><line x1="4.5" y1="8" x2="11.5" y2="8" stroke="#fff" stroke-width="2.1" stroke-linecap="round"/><line x1="7" y1="12" x2="9" y2="12" stroke="#fff" stroke-width="2.1" stroke-linecap="round"/></svg>
+      </button>
+      <button id="menuBtn" class="icon-btn" aria-label="Menu">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="#fff"><circle cx="8" cy="3.5" r="1.7"/><circle cx="8" cy="8" r="1.7"/><circle cx="8" cy="12.5" r="1.7"/></svg>
+      </button>
     </div>
   </header>
   <div id="navDrawer" class="drawer hidden"></div>
@@ -35,6 +39,6 @@
   <div id="modalBackdrop" class="backdrop hidden">
     <div id="modalCard" class="modal"></div>
   </div>
-  <script src="./app.js?v=19"></script>
+  <script src="./app.js?v=20"></script>
 </body>
 </html>
