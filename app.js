@@ -37,7 +37,42 @@ function splitTags(raw) { const arr = String(raw || "").split(",").map(t => t.tr
 function cleanLogField(v) { const s = String(v || "").trim(); return /^\d{4}-\d{2}-\d{2}/.test(s) ? "" : s; }
 function getFicChapters(fic) { return STATE.chapters[normId(fic.Identifiers)] || []; }
 function getCurrentPassLogs(item, isBook) { const id = isBook ? String(item["Book Id"] || "") : normId(item.Identifiers); const logs = STATE.data.logs.filter(l => (isBook ? String(l["Book ID"] || "") : normId(l["Fic ID"])) === id); let sIdx = 0; logs.forEach((l, i) => { const t = String(l.Type || "").toLowerCase(); if (t.includes("reread") || t === "start") sIdx = i; }); return logs.slice(sIdx); }
-function getProgressInfo(item, isBook) { const logs = getCurrentPassLogs(item, isBook); if (isBook) { let lp = 0; logs.forEach(l => { lp += Number(l["Pages Read"]) || 0; }); const tp = Number(item["Number of Pages"]) || 0; return { maxCh: 0, loggedWords: 0, loggedPages: lp, pill: lp > 0 ? lp + "/" + (tp || "?") + "p" : "" }; } let maxCh = 0, loggedWords = 0; logs.forEach(l => { loggedWords += Number(cleanLogField(l["Words Logged"])) || 0; cleanLogField(l["Chapters Read"]).split(/[-,\s]+/).forEach(tok => { const n = parseInt(tok, 10); if (!isNaN(n) && n > maxCh) maxCh = n; }); }); const rawCh = String(item.Chapters || "").replace(/^'/, ""), totCh = rawCh.includes("/") ? rawCh.split("/")[1] : rawCh; return { maxCh, loggedWords, loggedPages: 0, pill: maxCh > 0 ? maxCh + "/" + (totCh || "?") : "" }; }
+function expandChSet(logs) {
+  const s = new Set();
+  logs.forEach(l => cleanLogField(l["Chapters Read"]).split(",").forEach(seg => {
+    const t = seg.trim(); if (!t) return;
+    const sl = t.match(/^(\d+)\/\1$/);
+    if (sl) { for (let k = 1; k <= Number(sl[1]); k++) s.add(k); return; }
+    const rg = t.match(/^(\d+)\s*-\s*(\d+)$/);
+    if (rg) { for (let k = Number(rg[1]); k <= Number(rg[2]); k++) s.add(k); return; }
+    const n = parseInt(t, 10); if (!isNaN(n)) s.add(n);
+  }));
+  return s;
+}
+function getAnthologyParts(fic, logs) {
+  const chs = getFicChapters(fic), parts = [], map = {};
+  chs.forEach(c => { const t = String(c[2] || "").trim() || "Main Story"; if (!map[t]) { map[t] = { title: t, chs: [], words: 0 }; parts.push(map[t]); } map[t].chs.push(c); map[t].words += Number(c[6]) || 0; });
+  if (parts.length <= 1) return [];
+  const doneSet = expandChSet(logs);
+  return parts.map(p => {
+    const nums = p.chs.map(c => Number(c[1]) || 0), readN = nums.filter(n => doneSet.has(n)).length;
+    const mLogs = logs.filter(l => { const ls = expandChSet([l]); return nums.some(n => ls.has(n)); });
+    const dt = mLogs.length ? fmtDate(mLogs[mLogs.length - 1]["Date Finished"] || mLogs[mLogs.length - 1]["Local Date"]) : "";
+    return { ...p, startCh: nums[0], endCh: nums[nums.length - 1], readN, totalN: nums.length, done: readN >= nums.length, dt };
+  });
+}
+function logAnthologyPart(idx, sCh, eCh) {
+  const f = STATE.data.fics[idx], chs = getFicChapters(f), pLogs = getCurrentPassLogs(f, false), doneSet = expandChSet(pLogs);
+  const rem = []; for (let k = sCh; k <= eCh; k++) if (!doneSet.has(k)) rem.push(k);
+  if (!rem.length) return;
+  let words = 0; chs.forEach(c => { if (rem.includes(Number(c[1]) || 0)) words += Number(c[6]) || 0; });
+  const mLogs = pLogs.filter(l => { const ls = expandChSet([l]); return [...ls].some(n => n >= sCh && n <= eCh); });
+  const dt = todayStr(), startDt = mLogs.length ? (String(mLogs[0]["Date Started"] || "").slice(0, 10) || dt) : dt;
+  const chRead = rem.length > 1 ? rem[0] + "-" + rem[rem.length - 1] : String(rem[0]);
+  const row = { "Log ID": "log_" + Date.now(), "Fic ID": f.Identifiers, "Book ID": "", Type: "Chapter", "Date Started": startDt, "Date Finished": dt, "Words Logged": words, "Pages Range": "", "Pages Read": "", "Chapters Read": chRead, "Kobo Settings": "", "Send to Char?": "", "Timestamp UTC": new Date().toISOString(), "Local Date": dt };
+  STATE.data.logs.push(row); saveLocal(); queueAction({ action: "upsert", tab: "Reading_Log", keyCol: "Log ID", row }); renderDetail(); render();
+}
+function getProgressInfo(item, isBook) { const logs = getCurrentPassLogs(item, isBook); if (isBook) { let lp = 0; logs.forEach(l => { lp += Number(l["Pages Read"]) || 0; }); const tp = Number(item["Number of Pages"]) || 0; return { maxCh: 0, loggedWords: 0, loggedPages: lp, pill: lp > 0 ? lp + "/" + (tp || "?") + "p" : "" }; } let maxCh = 0, loggedWords = 0; logs.forEach(l => { loggedWords += Number(cleanLogField(l["Words Logged"])) || 0; cleanLogField(l["Chapters Read"]).split(/[-,\s]+/).forEach(tok => { const n = parseInt(tok, 10); if (!isNaN(n) && n > maxCh) maxCh = n; }); }); const rawCh = String(item.Chapters || "").replace(/^'/, ""), totCh = rawCh.includes("/") ? rawCh.split("/")[1] : rawCh; const dSet = expandChSet(logs), isAnth = getAnthologyParts(item, logs).length > 0, progN = isAnth ? dSet.size : maxCh; return { maxCh, loggedWords, loggedPages: 0, pill: progN > 0 ? progN + "/" + (totCh || "?") : "" }; }
 function formatStatsPill(fic, hasProg, isWipTab) { const st = String(fic["Short Status"] || ""), ok = st.includes("\u2705"), zzz = st.includes("\uD83D\uDE34"), emoji = isWipTab ? "\uD83D\uDE34" : (ok ? "\u2705" : zzz ? "\uD83D\uDE34" : ""), rawCh = String(fic.Chapters || "").replace(/^'/, ""); let chDisp = rawCh; if (rawCh.includes("/")) { const [a, b] = rawCh.split("/"); chDisp = a === b ? a : rawCh; } const parts = [!hasProg && chDisp ? chDisp + "ch" : "", fic.Words ? fmtWords(fic.Words) : "", fic["Kobo Pages"] ? fic["Kobo Pages"] + "p" : ""].filter(Boolean).join(" \u2022 "); return parts ? `<span class="pill purple">${emoji ? emoji + " " : ""}${esc(parts)}</span>` : ""; }
 function renderDatePill(item, key, isBook) { const mode = STATE.dateModes[key] || (isBook ? "read" : "pub"), raw = isBook ? (mode === "start" ? (item["Date Started"] || item["Date Read"]) : (item["Date Read"] || item["Date Started"])) : (mode === "upd" ? (item["Date Updated"] || item["Date Published"]) : (item["Date Published"] || item["Date Updated"])), val = fmtDate(raw), cls = (!isBook && mode === "upd") || (isBook && mode === "start") ? "pill purple tap" : "pill tap"; return val ? `<span class="${cls}" onclick="toggleDate(event,'${esc(key)}',${isBook})">${esc(val)}</span>` : ""; }
 function toggleDate(e, key, isBook) { e.stopPropagation(); const cur = STATE.dateModes[key] || (isBook ? "read" : "pub"); STATE.dateModes[key] = isBook ? (cur === "read" ? "start" : "read") : (cur === "pub" ? "upd" : "pub"); render(); if (STATE.detail) renderDetail(); }
@@ -143,8 +178,8 @@ function renderDetail() {
     if (isBook) paneHtml = fmtMd([item.Genre ? "Genre: " + item.Genre : "", item["Date Started"] ? "Started: " + fmtDate(item["Date Started"]) : "", item["Date Read"] ? "Read: " + fmtDate(item["Date Read"]) : "", item.Notes || ""].filter(Boolean).join("\n\n") || "No additional book details.");
     else { const tags = splitTags(item.Tags), chars = String(item.Characters || "").split(",").map(s => s.trim()).filter(Boolean), rels = String(item.Relationships || "").split(",").map(s => s.trim()).filter(Boolean); paneHtml = `${fmtMd(item.Comments || "No summary.")}<div class="pill-row" style="margin-top:8px"><button class="btn-pill soft sm" onclick="openListPopup(${idx},'tags')">Tags (${tags.all.length})</button><button class="btn-pill soft sm" onclick="openListPopup(${idx},'chars')">Characters (${chars.length})</button><button class="btn-pill soft sm" onclick="openListPopup(${idx},'rels')">Relationships (${rels.length})</button></div>`; }
   } else if (logicalTab === 1) {
-    const isAnth = chs.some((x, i) => i > 0 && x[2] !== chs[0][2]); let lastPart = "";
-    paneHtml = chs.length ? chs.map(c => { const num = Number(c[1]) || 0, pH = isAnth && c[2] && c[2] !== lastPart ? `<div class="ch-part-head">${esc(c[2])}</div>` : ""; if (c[2]) lastPart = c[2]; const done = num <= prog.maxCh ? "\u2713 " : "", an = c[7] === "Yes" ? ` <span class="pill" style="padding:1px 5px;font-size:9px">AN</span>` : ""; return `${pH}<div class="ch-row" onclick="openLogChapterModal(${idx},${num})"><div>${done}${num}. ${esc(String(c[4] || "").replace(/^\d+\.\s*/, ""))}${an} <span style="font-size:10px;color:var(--muted)">\u2022 ${esc(fmtDate(c[5]))}</span></div><span class="pill purple">${fmtWords(c[6])}</span></div>`; }).join("") : `<i>No chapters cataloged.</i>`;
+    const passLogs = getCurrentPassLogs(item, false), doneSet = expandChSet(passLogs), parts = getAnthologyParts(item, passLogs);
+    paneHtml = parts.length ? parts.map(p => { const stTxt = p.done ? `\u2713 Finished${p.dt ? " (" + p.dt + ")" : ""}` : (p.readN > 0 ? `Reading (${p.readN}/${p.totalN} ch)` : `Unread \u2022 ${p.totalN}ch \u2022 ${fmtWords(p.words)}`); const actB = !p.done ? `<button class="btn-pill pink sm" onclick="event.stopPropagation();logAnthologyPart(${idx},${p.startCh},${p.endCh})">Finish</button>` : ""; const rows = p.chs.map(c => { const num = Number(c[1]) || 0, done = doneSet.has(num) ? "\u2713 " : "", an = c[7] === "Yes" ? ` <span class="pill" style="padding:1px 5px;font-size:9px">AN</span>` : ""; return `<div class="ch-row" onclick="openLogChapterModal(${idx},${num})"><div>${done}${num}. ${esc(String(c[4] || "").replace(/^\d+\.\s*/, ""))}${an}</div><span class="pill purple">${fmtWords(c[6])}</span></div>`; }).join(""); return `<div class="ch-part-head${p.done ? " done" : ""}"><div><div>${esc(p.title)}</div><div class="ch-part-meta">${esc(stTxt)}</div></div>${actB}</div>${rows}`; }).join("") : (chs.length ? chs.map(c => { const num = Number(c[1]) || 0, done = doneSet.has(num) ? "\u2713 " : "", an = c[7] === "Yes" ? ` <span class="pill" style="padding:1px 5px;font-size:9px">AN</span>` : ""; return `<div class="ch-row" onclick="openLogChapterModal(${idx},${num})"><div>${done}${num}. ${esc(String(c[4] || "").replace(/^\d+\.\s*/, ""))}${an} <span style="font-size:10px;color:var(--muted)">\u2022 ${esc(fmtDate(c[5]))}</span></div><span class="pill purple">${fmtWords(c[6])}</span></div>`; }).join("") : `<i>No chapters cataloged.</i>`);
   } else if (logicalTab === 2) {
     paneHtml = `<div style="margin-bottom:5px"><button class="btn-pill pink sm" onclick="openQuoteModal(${idx},${isBook})">+ Add Quote</button></div>` + (qts.length ? qts.map(q => { const cleanQ = String(q.Quote || "").replace(/^["\u201C]+|["\u201D]+$/g, ""), meta = [String(q["Page or Chapter"] || "").replace(/\s*\u2014\s*/g, " \u2022 "), fmtDate(q["Date Added"])].filter(Boolean).join(" \u2022 "); return `<div class="log-card"><div style="font-size:10.5px;font-weight:700;color:#6b4ce6">${esc(meta)}</div><div style="margin-top:2px">"${esc(cleanQ)}"</div></div>`; }).join("") : `<i>No quotes yet.</i>`);
   } else if (logicalTab === 3) {
