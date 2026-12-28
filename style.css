@@ -8,7 +8,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-
 .sync-dot{width:11px;height:11px;border-radius:50%;border:1.5px solid rgba(255,255,255,.35);background:#fbbf24;cursor:pointer;padding:0}
 .sync-dot.ok{background:#22c55e}.sync-dot.err{background:#fb7185}
 .drawer.left{left:10px;right:auto}.drawer.left button{text-align:left}
-.book-card{border-radius:16px 16px 56px 56px;padding-bottom:7px}.book-card .banner-wrap{height:65.5px}.book-card .banner-actions{top:53.5px}.book-card .card-body{margin-top:-20px;padding:0 18px 0 184px;min-height:20px;justify-content:center}.book-card .pill-row{justify-content:flex-start}
+.book-card{border-radius:16px 16px 56px 56px;padding-bottom:10px}.book-card .banner-wrap{height:65.5px}.book-card .banner-actions{top:53.5px}.book-card .card-body{margin-top:0;padding:6px 18px 2px 184px}.book-card .pill-row{justify-content:flex-start}
 .sync-pill { font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: #261844; border: 1px solid #3c236b; color: #e9d5ff; cursor: pointer; }
 .sync-pill.ok { color: #86efac; }
 .sync-pill.err { color: #fda4af; }
@@ -72,8 +72,8 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-
 .tabbar { position: fixed; bottom: 0; left: 0; right: 0; z-index: 20; display: flex; gap: 2px; background: rgba(22,11,40,.97); backdrop-filter: blur(10px); border-top: 1px solid #2d1a4d; padding: 10px 44px 20px; }
 .tab { flex: 1; background: none; border: none; color: #a799cc; font-size: 11px; font-weight: 700; padding: 4px 2px; border-radius: 8px; cursor: pointer; }
 .tab.active { color: #fff; background: var(--surface); }
-.backdrop { position: fixed; inset: 0; z-index: 40; background: rgba(10,7,20,.82); display: flex; align-items: flex-start; justify-content: center; padding: calc(145px + env(safe-area-inset-top)) 12px 12px; }
-.modal { background: #fff; color: var(--text); width: 100%; max-width: 392px; height: 350px; min-height: 350px; max-height: 350px; border-radius: 18px; border: 1.5px solid var(--purple); overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 14px 36px rgba(0,0,0,.6); position: relative; }
+.backdrop { position: fixed; inset: 0; z-index: 40; background: rgba(10,7,20,.82); display: flex; align-items: flex-start; justify-content: center; padding: calc(155px + env(safe-area-inset-top)) 12px 12px; }
+.modal { background: #fff; color: var(--text); width: 100%; max-width: 392px; height: 326px; min-height: 326px; max-height: 326px; border-radius: 18px; border: 1.5px solid var(--purple); overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 14px 36px rgba(0,0,0,.6); position: relative; }
 .modal.auto-h { height: auto; min-height: 0; max-height: 616px; }
 .d-banner.book-d { height: 65.5px; }
 .d-banner { position: relative; height: 121.5px; flex-shrink: 0; overflow: hidden; z-index: 1; box-shadow: 0 5px 14px rgba(22,11,40,.28); border-bottom: 1px solid rgba(22,11,40,.18); }
