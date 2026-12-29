@@ -1,18 +1,20 @@
-const API_URL = "https://" + "script.google" + ".com/macros/s/" +
+﻿const API_URL = "https://" + "script.google" + ".com/macros/s/" +
   "AKfycbw7n1e9DtQuqQrmGoWGF8zr3WgNAtmgL6TwJpHLUhOoA1iEsmhWIRNf43tkrL74rPnK/exec";
 const API_KEY = "28100cb35c5d457691ca4f549b240d27";
 const EMPTY_DB = '{"fics":[],"books":[],"logs":[],"quotes":[],"notes":[],"down":[]}';
 function safeParse(raw, fb) { try { return raw ? JSON.parse(raw) : JSON.parse(fb); } catch { return JSON.parse(fb); } }
+const BANNER_MODE = "top-left";
+function bannerSrc(s){return "./banners/"+(BANNER_MODE==="bottom"?"cropped_bottom/"+s+"_bottom":"cropped_top_left/"+s+"_top-left")+".jpg";}
 const BANNERS = [
-  { k: "doctor who", src: "./banners/doctor_who.jpg", pos: "center 48%" },
-  { k: "wynonna earp", src: "./banners/wynonna_earp.jpg", pos: "center 4%" },
-  { k: "stranger things", src: "./banners/stranger_things.jpg", pos: "center 100%" },
-  { k: "sense8", src: "./banners/sense8.jpg", pos: "center 36%" },
-  { k: "skins", src: "./banners/skins.jpg", pos: "center 22%" },
-  { k: "black mirror", src: "./banners/black_mirror.jpg", pos: "62% 52%" },
-  { k: "dimension 20", src: "./banners/dimension_20.jpg", pos: "center 45%" }
+  { k: "doctor who", src: bannerSrc("doctor_who"), pos: "center 48%" },
+  { k: "wynonna earp", src: bannerSrc("wynonna_earp"), pos: "center 4%" },
+  { k: "stranger things", src: bannerSrc("stranger_things"), pos: "center 100%" },
+  { k: "sense8", src: bannerSrc("sense8"), pos: "center 36%" },
+  { k: "skins", src: bannerSrc("skins"), pos: "center 22%" },
+  { k: "black mirror", src: bannerSrc("black_mirror"), pos: "62% 52%" },
+  { k: "dimension 20", src: bannerSrc("dimension_20"), pos: "center 45%" }
 ];
-const BOOK_BANNER = { src: "./banners/books.jpg", pos: "center 82%" };
+const BOOK_BANNER = { src: bannerSrc("books"), pos: "center 82%" };
 const initUser = localStorage.getItem("rt_user") || localStorage.getItem("rt_profile") || "taylor";
 const initDataRaw = localStorage.getItem("rt_data_v32_" + initUser) || localStorage.getItem("rt_data_v31_" + initUser) || localStorage.getItem("rt_data_" + initUser);
 let STATE = {
@@ -190,8 +192,8 @@ function saveLocal() {
   }
 }
 function queueAction(act) { STATE.queue.push({ ...act, profile: STATE.user }); saveLocal(); flushQueue(); }
-async function flushQueue() { if (!STATE.queue.length || !STATE.url) return; const pill = document.getElementById("syncPill"); if (pill) { pill.title = "Syncing..."; pill.className = "sync-dot"; } while (STATE.queue.length) { const act = STATE.queue[0], payload = { key: API_KEY, user: act.profile || STATE.user, ...act }; delete payload.profile; try { const res = await fetch(STATE.url, { method: "POST", body: JSON.stringify(payload) }), j = await res.json(); if (!j || !j.ok) { STATE.lastErr = j?.error || "POST rejected"; break; } STATE.queue.shift(); saveLocal(); } catch (e) { STATE.lastErr = String(e?.message || e); break; } } if (pill) { pill.title = STATE.queue.length ? `Queued (${STATE.queue.length})` : "Synced"; pill.className = STATE.queue.length ? "sync-dot err" : "sync-dot ok"; } }
-async function syncNow(manual) { const pill = document.getElementById("syncPill"); if (pill) { pill.title = "Syncing..."; pill.className = "sync-dot"; } try { const r2 = await fetch("./chapters.json?v=32"); if (r2 && r2.ok) { const j2 = await r2.json(), map = {}; (j2.chapters || []).forEach(c => { const k = normId(c[0]); if (k) (map[k] = map[k] || []).push(c); }); STATE.chapters = map; } } catch {} await flushQueue(); try { const r1 = await fetch(`${STATE.url}?key=${API_KEY}&user=${STATE.user}`), raw = await r1.json(), js = (raw && raw.data) ? raw.data : raw; if (js && (js.fics || js.Fics)) { STATE.data = { fics: js.fics || js.Fics || [], books: js.books || js.Books || [], logs: js.logs || js.Reading_Log || [], quotes: js.quotes || js.Quotes || [], notes: js.notes || js.Notes || [], down: js.down || js.Down || [] }; STATE.lastErr = ""; saveLocal(); } if (pill) { pill.title = "Synced"; pill.className = "sync-dot ok"; } render(); if (STATE.detail) renderDetail(); } catch (e) { STATE.lastErr = String(e?.message || e); if (pill) { pill.title = manual ? "Offline" : "Cached"; pill.className = "sync-dot err"; } render(); } }
+async function flushQueue() { if (!STATE.queue.length || !STATE.url) return; const bar = document.querySelector(".tabbar"); if (bar) { bar.classList.add("sync-busy"); bar.classList.remove("sync-err"); } while (STATE.queue.length) { const act = STATE.queue[0], payload = { key: API_KEY, user: act.profile || STATE.user, ...act }; delete payload.profile; try { const res = await fetch(STATE.url, { method: "POST", body: JSON.stringify(payload) }), j = await res.json(); if (!j || !j.ok) { STATE.lastErr = j?.error || "POST rejected"; break; } STATE.queue.shift(); saveLocal(); } catch (e) { STATE.lastErr = String(e?.message || e); break; } } if (bar) { bar.classList.remove("sync-busy"); bar.classList.toggle("sync-err", STATE.queue.length > 0); } }
+async function syncNow(manual) { const bar = document.querySelector(".tabbar"); if (bar) { bar.classList.add("sync-busy"); bar.classList.remove("sync-err"); } try { const r2 = await fetch("./chapters.json?v=33"); if (r2 && r2.ok) { const j2 = await r2.json(), map = {}; (j2.chapters || []).forEach(c => { const k = normId(c[0]); if (k) (map[k] = map[k] || []).push(c); }); STATE.chapters = map; } } catch {} await flushQueue(); try { const r1 = await fetch(`${STATE.url}?key=${API_KEY}&user=${STATE.user}`), raw = await r1.json(), js = (raw && raw.data) ? raw.data : raw; if (js && (js.fics || js.Fics)) { STATE.data = { fics: js.fics || js.Fics || [], books: js.books || js.Books || [], logs: js.logs || js.Reading_Log || [], quotes: js.quotes || js.Quotes || [], notes: js.notes || js.Notes || [], down: js.down || js.Down || [] }; STATE.lastErr = ""; saveLocal(); } if (bar) { bar.classList.remove("sync-busy"); bar.classList.toggle("sync-err", STATE.queue.length > 0); } render(); if (STATE.detail) renderDetail(); } catch (e) { STATE.lastErr = String(e?.message || e); if (bar) { bar.classList.remove("sync-busy"); bar.classList.add("sync-err"); } render(); } }
 function toggleUser() { STATE.user = STATE.user === "taylor" ? "char" : "taylor"; localStorage.setItem("rt_user", STATE.user); STATE.data = safeParse(localStorage.getItem("rt_data_v32_" + STATE.user) || localStorage.getItem("rt_data_v31_" + STATE.user) || localStorage.getItem("rt_data_" + STATE.user), EMPTY_DB); render(); syncNow(true); }
 function toggleFav(idx, isBook) { const item = (isBook ? STATE.data.books : STATE.data.fics)[idx]; if (!item) return; item.Favorite = String(item.Favorite || "").toLowerCase() === "yes" ? "" : "Yes"; saveLocal(); queueAction({ action: "upsert", tab: isBook ? "Books" : "Fics", keyCol: isBook ? "Book Id" : "Identifiers", row: { [isBook ? "Book Id" : "Identifiers"]: isBook ? item["Book Id"] : item.Identifiers, Favorite: item.Favorite } }); render(); if (STATE.detail) renderDetail(); }
 function toggleNeedsUpdate(idx) { const f = STATE.data.fics[idx]; if (!f) return; f["Needs Update"] = String(f["Needs Update"] || "").toLowerCase() === "yes" ? "" : "Yes"; saveLocal(); queueAction({ action: "upsert", tab: "Fics", keyCol: "Identifiers", row: { Identifiers: f.Identifiers, "Needs Update": f["Needs Update"] } }); render(); if (STATE.detail) renderDetail(); }
@@ -208,7 +210,7 @@ function bindGestures(root) {
       if (act === "rbanner") { STATE.quickPop = null; openUnifiedLog(idx, isB); }
       else if (act === "cbanner") { openUnifiedLog(idx, isB, { passMode: mode }); }
       else if (act === "dtitle") { toggleFav(idx, isB); }
-      else if (act === "dbanner" && !isB) { sendToChar(idx, true); }
+      else if (act === "dbanner" && !isB) { const ao3 = String(STATE.data.fics[idx]?.Identifiers || "").replace(/^url:/i, ""); if (ao3) window.open(ao3, "_blank"); }
     };
     const runHold = () => {
       held = true; STATE.lastAct = Date.now();
@@ -243,14 +245,14 @@ function renderActiveCard(item, idx, isBook, onHoldView) {
   const stats = isBook ? (!prog.pill && item["Number of Pages"] ? `<span class="pill purple">${esc(item["Number of Pages"])}p</span>` : "") : formatStatsPill(item, prog.maxCh > 0, false, prog.loggedPages > 0);
   const statsWrap = !isBook && stats ? `<span class="tap" onclick="event.stopPropagation();toggleNeedsUpdate(${idx})">${stats}</span>` : stats;
   const tags = isBook ? { all: [] } : splitTags(item.Tags), chars = isBook ? [] : String(item.Characters || "").split(",").map(s => s.trim()).filter(Boolean), rels = isBook ? [] : String(item.Relationships || "").split(",").map(s => s.trim()).filter(Boolean);
-  const qPop = STATE.quickPop === key ? `<div class="quick-pop" onclick="event.stopPropagation()"><button onclick="STATE.quickPop=null;openQuoteModal(${idx},${isBook})">+ Quote</button><button onclick="STATE.quickPop=null;openNoteModal(${idx},${isBook})">+ Note</button></div>` : "";
+  const qPop = STATE.quickPop === key ? `<div class="quick-pop" onclick="event.stopPropagation()"><button onclick="STATE.quickPop=null;openUnifiedLog(${idx},${isBook})">+ Log</button><button onclick="STATE.quickPop=null;openQuoteModal(${idx},${isBook})">+ Quote</button><button onclick="STATE.quickPop=null;openNoteModal(${idx},${isBook})">+ Note</button></div>` : "";
   const row2 = !isBook ? `<div class="pill-row">${item.Rated ? `<span class="pill">${esc(item.Rated)}</span>` : ""}${item.Ship ? `<span class="pill ship">${esc(item.Ship)}</span>` : ""}<button class="exp-btn" onclick="event.stopPropagation();STATE.expanded['${key}']=!STATE.expanded['${key}'];render()">${isOpen ? "\u25B2" : "\u25BC"}</button></div>` : "";
   const expBox = isOpen && !isBook ? `<div class="exp-box"><button class="btn-pill soft sm" onclick="event.stopPropagation();openListPopup(${idx},'tags')">Tags (${tags.all.length})</button><button class="btn-pill soft sm" onclick="event.stopPropagation();openListPopup(${idx},'chars')">Characters (${chars.length})</button><button class="btn-pill soft sm" onclick="event.stopPropagation();openListPopup(${idx},'rels')">Relationships (${rels.length})</button></div>` : "";
-  return `<div class="card${isBook ? ' book-card' : ''}">${needsUpd ? `<div class="update-ribbon"></div>` : ""}${qPop}<div class="banner-wrap" data-g="rbanner" data-idx="${idx}" data-book="${isBook?1:0}" oncontextmenu="return false"><img src="${b.src}" style="object-position:${b.pos}" /></div><div class="title-box" onclick="event.stopPropagation();if(!STATE.detail)openDetail(${idx},${isBook})"><div class="card-title">${fav ? "\u2665 " : ""}${esc(item.Title)}</div><div class="card-sub">${esc(item.Author)}</div></div><div class="card-body"><div class="pill-row">${yrPub ? `<span class="pill">${esc(yrPub)}</span>` : ""}${renderDatePill(item, key, isBook)}${isHold ? `<span class="pill hold">On Hold</span>` : ""}${isRr ? `<span class="pill">Reread</span>` : ""}${prog.pill ? `<span class="pill prog">${esc(prog.pill)}</span>` : ""}${statsWrap}${isBook && item.Genre ? `<span class="pill">${esc(item.Genre)}</span>` : ""}</div>${row2}${expBox}</div></div>`;
+  return `<div class="card${isBook ? ' book-card' : ''}">${needsUpd ? `<div class="update-ribbon"></div>` : ""}${qPop}<button type="button" class="plus-pill ${isBook?"book-seam":"banner-seam"}" onclick="event.stopPropagation();STATE.quickPop=(STATE.quickPop==='${key}'?null:'${key}');render();requestAnimationFrame(()=>{const qp=document.querySelector(".quick-pop");if(qp&&qp.getBoundingClientRect().top<75)qp.classList.add("flip-down");})">+</button><div class="banner-wrap" onclick="event.stopPropagation();if(!STATE.detail)openDetail(${idx},${isBook})"><img src="${b.src}" style="object-position:${b.pos}" /><div class="title-box"><div class="card-title">${fav ? "\u2665 " : ""}${esc(item.Title)}</div><div class="card-sub">${esc(item.Author)}</div></div></div><div class="card-body"><div class="pill-row">${yrPub ? `<span class="pill">${esc(yrPub)}</span>` : ""}${renderDatePill(item, key, isBook)}${isHold ? `<span class="pill hold">On Hold</span>` : ""}${isRr ? `<span class="pill">Reread</span>` : ""}${prog.pill ? `<span class="pill prog">${esc(prog.pill)}</span>` : ""}${statsWrap}${isBook && item.Genre ? `<span class="pill">${esc(item.Genre)}</span>` : ""}</div>${row2}${expBox}</div></div>`;
 }
 function renderCompactCard(item, idx, isBook, sub) {
   const fav = String(item.Favorite || "").toLowerCase() === "yes", needsUpd = !isBook && String(item["Needs Update"] || "").toLowerCase() === "yes";
-  const key = (isBook ? "bk_" : "fc_") + idx, isOpen = !!STATE.expanded[key], isWip = !isBook && STATE.tab === "wip", isRtd = !isBook && STATE.tab === "rtd";
+  const key = (isBook ? "bk_" : "fc_") + idx, isOpen = !!STATE.expanded[key], isWip = !isBook && String(item["Reading Status"]||"").trim().toLowerCase() === "wip", isRtd = !isBook && STATE.tab === "rtd";
   const pMode = isBook ? (sub === "rtd" ? "reread" : (sub === "reading" ? "continue" : "start")) : (isRtd ? "reread" : (isWip ? "continue" : "start"));
   const shL = isBook ? String(item["Exclusive Shelf"] || "").trim().toLowerCase() : "";
   const isHold = isBook && shL === "on-hold";
@@ -258,10 +260,10 @@ function renderCompactCard(item, idx, isBook, sub) {
   const finCnt = getCompletedPassCount(item, isBook);
   const stats = isBook ? (!prog.pill && item["Number of Pages"] ? `<span class="pill purple">${esc(item["Number of Pages"])}p</span>` : "") : formatStatsPill(item, false, isWip, false);
   const tags = isBook ? { all: [] } : splitTags(item.Tags), chars = isBook ? [] : String(item.Characters || "").split(",").map(s => s.trim()).filter(Boolean), rels = isBook ? [] : String(item.Relationships || "").split(",").map(s => s.trim()).filter(Boolean);
-  const row2 = isBook ? `${yrPub ? `<span class="pill">${esc(yrPub)}</span>` : ""}${renderDatePill(item, key, true)}${isHold ? `<span class="pill hold">On Hold</span>` : ""}${prog.pill ? `<span class="pill prog">${esc(prog.pill)}</span>` : ""}${stats}${item.Genre ? `<span class="pill">${esc(item.Genre)}</span>` : ""}${finCnt > 1 ? `<span class="pill">${finCnt}x</span>` : ""}` : `${renderDatePill(item, key, false)}${stats}${item.Rated ? `<span class="pill">${esc(item.Rated)}</span>` : ""}${finCnt > 1 ? `<span class="pill">${finCnt}x</span>` : ""}`;
+  const row2 = isBook ? `${yrPub ? `<span class="pill">${esc(yrPub)}</span>` : ""}${renderDatePill(item, key, true)}${isHold ? `<span class="pill hold">On Hold</span>` : ""}${prog.pill ? `<span class="pill prog">${esc(prog.pill)}</span>` : ""}${stats}${item.Genre ? `<span class="pill">${esc(item.Genre)}</span>` : ""}${finCnt > 1 ? `<span class="pill">${finCnt}x</span>` : ""}` : `${STATE.toggles.includes("alltabs")?`<span class="pill status-tag">${isWip?"WIP":(isRtd?"Finished":"Unread")}</span>`:(isWip?`<span class="pill hold">WIP</span>`:"")}${renderDatePill(item, key, false)}${stats}${item.Rated ? `<span class="pill">${esc(item.Rated)}</span>` : ""}${finCnt > 1 ? `<span class="pill">${finCnt}x</span>` : ""}`;
   const row3 = !isBook ? `<div class="pill-row">${item.Ship ? `<span class="pill ship">${esc(item.Ship)}</span>` : ""}<button class="exp-btn" onclick="event.stopPropagation();STATE.expanded['${key}']=!STATE.expanded['${key}'];render()">${isOpen ? "\u25B2" : "\u25BC"}</button></div>` : "";
   const expBox = isOpen && !isBook ? `<div class="exp-box"><button class="btn-pill soft sm" onclick="event.stopPropagation();openListPopup(${idx},'tags')">Tags (${tags.all.length})</button><button class="btn-pill soft sm" onclick="event.stopPropagation();openListPopup(${idx},'chars')">Characters (${chars.length})</button><button class="btn-pill soft sm" onclick="event.stopPropagation();openListPopup(${idx},'rels')">Relationships (${rels.length})</button></div>` : "";
-  return `<div class="card compact-card" data-g="cbanner" data-idx="${idx}" data-book="${isBook?1:0}" data-mode="${pMode}" oncontextmenu="return false">${needsUpd ? `<div class="update-ribbon"></div>` : ""}<div class="cmp-tbox" onclick="event.stopPropagation();if(!STATE.detail)openDetail(${idx},${isBook})"><div class="card-title">${fav ? "\u2665 " : ""}${esc(item.Title)}</div><div class="card-sub">${esc(item.Author)}</div></div><div class="pill-row">${row2}</div>${row3}${expBox}</div>`;
+  return `<div class="card compact-card" onclick="if(!STATE.detail)openDetail(${idx},${isBook})">${STATE.quickPop===key?`<div class="quick-pop" onclick="event.stopPropagation()"><button onclick="STATE.quickPop=null;openUnifiedLog(${idx},${isBook},{passMode:'${pMode}'})">+ Log</button><button onclick="STATE.quickPop=null;openQuoteModal(${idx},${isBook})">+ Quote</button><button onclick="STATE.quickPop=null;openNoteModal(${idx},${isBook})">+ Note</button></div>`:""}<button type="button" class="plus-pill compact-seam" onclick="event.stopPropagation();STATE.quickPop=(STATE.quickPop==='${key}'?null:'${key}');render();requestAnimationFrame(()=>{const qp=document.querySelector(".quick-pop");if(qp&&qp.getBoundingClientRect().top<75)qp.classList.add("flip-down");})">+</button>${needsUpd ? `<div class="update-ribbon"></div>` : ""}<div class="cmp-tbox" onclick="event.stopPropagation();if(!STATE.detail)openDetail(${idx},${isBook})"><div class="card-title">${fav ? "\u2665 " : ""}${esc(item.Title)}</div><div class="card-sub">${esc(item.Author)}</div></div><div class="pill-row">${row2}</div>${row3}${expBox}</div>`;
 }function toggleTagSec(sec) { STATE.tagOpen[sec] = !STATE.tagOpen[sec]; if (STATE.listIdx != null) openListPopup(STATE.listIdx, "tags"); }
 function openListPopup(idx, kind) {
   STATE.listIdx = idx;
@@ -284,7 +286,7 @@ function renderDetail() {
   if (!STATE.detail) return;
   const { idx, isBook, tab } = STATE.detail, item = (isBook ? STATE.data.books : STATE.data.fics)[idx];
   if (!item) return closeModal();
-  const mc = document.getElementById("modalCard"); mc.classList.remove("auto-h");
+  const mc = document.getElementById("modalCard"); mc.classList.remove("auto-h"); mc.classList.toggle("book-m", !!isBook);
   const b = getBanner(item.Fandom, isBook), fav = String(item.Favorite || "").toLowerCase() === "yes", idVal = isBook ? String(item["Book Id"]) : normId(item.Identifiers);
   const st = isBook ? String(item["Exclusive Shelf"] || "").trim().toLowerCase() : String(item["Reading Status"] || "").trim().toLowerCase();
   const needsUpd = !isBook && String(item["Needs Update"] || "").toLowerCase() === "yes";
@@ -312,7 +314,7 @@ function renderDetail() {
     const wcRow = !isBook ? `<div class="pill-row">${gPill("W", item.W, idx, "W")}${gPill("C", item.C, idx, "C")}</div>` : "";
     paneHtml = `<div class="pill-row" style="justify-content:space-between;margin-bottom:5px"><button class="btn-pill pink sm" onclick="openUnifiedLog(${idx},${isBook})">+ Add Log</button>${wcRow}</div>` + (visLgs.length ? visLgs.map(l => { const ds = fmtDate(l["Date Started"]), df = fmtDate(l["Date Finished"] || l["Local Date"]), dtTxt = ds && df && ds !== df ? ds + " \u2192 " + df : (df || ds), chC = cleanChaptersStr(cleanLogField(l["Chapters Read"]), item), wC = cleanLogField(l["Words Logged"]), pRaw = cleanLogField(l["Pages Read"]) || (isBook ? (cleanLogField(l["Pages Range"]) || (/^\d+-\d+$/.test(wC) ? wC : "")) : ""), pNum = pRaw.includes("-") ? pRaw.split("-").pop() : pRaw, det = [!isBook && chC ? "Ch: " + esc(chC) : "", pNum ? esc(pNum) + "p" : "", !isBook && Number(wC) > 0 ? fmtWords(wC) : "", l.Type && l.Type !== "Chapter" && l.Type !== "Pages" ? esc(l.Type) : ""].filter(Boolean).join(" \u2022 "); return `<div class="log-card" onclick="openUnifiedLog(${idx},${isBook},{editId:'${esc(l["Log ID"])}'})"><div><strong>${esc(dtTxt || "Undated")}</strong></div>${det ? `<div style="font-size:11px;color:var(--muted);margin-top:2px">${det}</div>` : ""}</div>`; }).join("") : `<i>No reading logs yet.</i>`);
   }
-  mc.innerHTML = `${needsUpd ? `<div class="update-ribbon"></div>` : ""}<div class="d-banner${isBook ? ' book-d' : ''}" data-g="dbanner" data-idx="${idx}" data-book="${isBook?1:0}" oncontextmenu="return false"><img src="${b.src}" style="object-position:${b.pos}" /></div><div class="d-acts"><div class="d-ibtn" onclick="event.stopPropagation();closeModal()">\u2715</div></div><div class="d-title-box" data-g="dtitle" data-idx="${idx}" data-book="${isBook?1:0}" oncontextmenu="return false"><div class="card-title">${fav ? "\u2665 " : ""}${esc(item.Title)}</div><div class="card-sub">${isBook ? esc(item.Author) : `${esc(item.Author)} \u2022 ${esc(item.Fandom)}`}</div></div><div class="d-body"><div class="pill-row">${metaRow}</div><div class="d-tabs">${tList.map((t, i) => `<button class="d-tab ${i === tab ? "active" : ""}" onclick="STATE.detail.tab=${i};renderDetail()">${t}</button>`).join("")}</div><div class="d-pane">${paneHtml}</div></div>`;
+  mc.innerHTML = `${needsUpd ? `<div class="update-ribbon"></div>` : ""}<button type="button" class="plus-pill ${isBook?"book-seam":"banner-seam"}" onclick="event.stopPropagation();STATE.quickPop=(STATE.quickPop==='det_${idx}'?null:'det_${idx}');renderDetail()">+</button>${STATE.quickPop==='det_${idx}'?`<div class="quick-pop" onclick="event.stopPropagation()"><button onclick="STATE.quickPop=null;openUnifiedLog(${idx},${isBook})">+ Log</button><button onclick="STATE.quickPop=null;openQuoteModal(${idx},${isBook})">+ Quote</button><button onclick="STATE.quickPop=null;openNoteModal(${idx},${isBook})">+ Note</button></div>`:""}<div class="d-banner${isBook ? ' book-d' : ''}" onclick="event.stopPropagation();if(!${isBook}){const u=String(STATE.data.fics[${idx}]?.Identifiers||'').replace(/^url:/i,'');if(u)window.open(u,'_blank');}"><img src="${b.src}" style="object-position:${b.pos}" /></div><div class="d-acts"><div class="d-ibtn" onclick="event.stopPropagation();closeModal()">\u2715</div></div><div class="d-title-box" data-g="dtitle" data-idx="${idx}" data-book="${isBook?1:0}" oncontextmenu="return false"><div class="card-title">${fav ? "\u2665 " : ""}${esc(item.Title)}</div><div class="card-sub">${isBook ? esc(item.Author) : `${esc(item.Author)} \u2022 ${esc(item.Fandom)}`}</div></div><div class="d-body"><div class="pill-row">${metaRow}</div><div class="d-tabs">${tList.map((t, i) => `<button class="d-tab ${i === tab ? "active" : ""}" onclick="STATE.detail.tab=${i};renderDetail()">${t}</button>`).join("")}</div><div class="d-pane-wrap"><div class="d-pane">${paneHtml}</div><div class="d-pane-fade"></div></div></div>`;
   bindGestures(mc);
 }
 function sendToChar(idx, ask) { const f = STATE.data.fics[idx]; if (!f) return; if (ask && !confirm(`Send "${f.Title}" to Char TBR?`)) return; queueAction({ action: "sendToChar", fic: f }); if (ask) alert("Sent to Char TBR."); }function openUnifiedLog(idx, isBook, opts) {
@@ -332,17 +334,17 @@ function sendToChar(idx, ask) { const f = STATE.data.fics[idx]; if (!f) return; 
     const et = String(editLog.Type || "").toLowerCase();
     initMode = et.includes("finish") ? "finished" : et.includes("past") ? "past" : et.includes("hold") ? "hold" : et.includes("resume") ? "resume" : "reading";
   }
-  const priorChar = !isBook ? (STATE.data.logs.filter(l => normId(l["Fic ID"]) === normId(item.Identifiers) && l["Send to Char?"]).slice(-1)[0]?.["Send to Char?"] || "") : "";
+  const priorYes = !isBook && STATE.data.logs.some(l => normId(l["Fic ID"]) === normId(item.Identifiers) && String(l["Send to Char?"]||"").toLowerCase() === "yes"); const recVal = !isBook ? String(item["Rec for Char"] || "").trim() : ""; const priorChar = (recVal === "Sent" || priorYes) ? "Sent" : (recVal === "To Send" ? "To Send" : (recVal === "No" ? "No" : ""));
   const charChoice = editLog ? (editLog["Send to Char?"] || "") : priorChar;
   const totPages = Number(isBook ? item["Number of Pages"] : item["Kobo Pages"]) || "";
-  const estPage = editLog ? (cleanLogField(editLog["Pages Read"]) || "") : (!isBook && endCh ? (calcKoboEstimate(item, passLogs, endCh, totPages) || "") : (isBook ? (prog.loggedPages || "") : ""));
+  const hasLogs = passLogs.some(l => (Number(cleanLogField(l["Pages Read"]))||0)>0 || cleanLogField(l["Chapters Read"])); const rawEst = !isBook && endCh ? calcKoboEstimate(item, passLogs, endCh, totPages) : (isBook ? prog.loggedPages : 0); const estPage = editLog ? (cleanLogField(editLog["Pages Read"]) || "") : (hasLogs && rawEst ? rawEst : "");
   let sCh = nextCh, eCh = endCh;
   if (editLog && !isBook) {
     const ec = cleanChaptersStr(cleanLogField(editLog["Chapters Read"]), item);
     if (ec.includes("-")) { const p = ec.split("-"); sCh = Number(p[0]) || 1; eCh = Number(p[1]) || sCh; }
     else if (ec) { sCh = Number(ec) || 1; eCh = sCh; }
   }
-  STATE.logSt = { idx, isBook, mode: initMode, passMode: opts.passMode || "", editId: opts.editId || "", charVal: charChoice, hadCharYes: priorChar === "Yes", sCh, eCh, totPages, curPage: estPage, startDt: editLog ? (String(editLog["Date Started"] || "").slice(0, 10) || todayStr()) : (String(item["Date Started"] || "").slice(0, 10) || todayStr()), endDt: editLog ? (String(editLog["Date Finished"] || editLog["Local Date"] || "").slice(0, 10) || todayStr()) : todayStr() };
+  STATE.logSt = { idx, isBook, mode: initMode, passMode: opts.passMode || "", editId: opts.editId || "", charVal: charChoice, hadCharYes: priorChar === "Sent", charLocked: priorChar === "Sent", pageHint: (!editLog && !hasLogs) ? (rawEst ? ("est. " + rawEst) : "Optional") : "e.g. 68", progCtx: prog.pill ? ("Current: " + prog.pill) : "Not started yet", sCh, eCh, totPages, curPage: estPage, startDt: editLog ? (String(editLog["Date Started"] || "").slice(0, 10) || todayStr()) : ((opts.passMode==="start"||opts.passMode==="reread") ? todayStr() : (String(item["Date Started"] || "").slice(0, 10) || todayStr())), endDt: editLog ? (String(editLog["Date Finished"] || editLog["Local Date"] || "").slice(0, 10) || todayStr()) : todayStr() };
   renderUnifiedLog();
 }
 function setLogMode(m) {
@@ -397,21 +399,21 @@ function renderUnifiedLog() {
   let progHtml = "";
   if (!st.isBook && st.mode !== "hold" && st.mode !== "resume") {
     const partSel = parts.length ? `<label>Anthology Story (optional)<select onchange="onLogPartChange(this.value)"><option value="">Select story...</option>${parts.map(p => `<option value="${p.startCh}-${p.endCh}" ${st.sCh===p.startCh&&st.eCh===p.endCh?"selected":""}>${esc(p.title)} (Ch ${p.startCh}-${p.endCh})</option>`).join("")}</select></label>` : "";
-    const chOpts = chs.map(c => `<option value="${c[1]}" ${Number(c[1])===st.sCh?"selected":""}>Ch ${c[1]}: ${esc(String(c[4]||"").replace(/^\d+\.\s*/,""))} (${fmtWords(c[6])})</option>`).join("");
+    const chOpts = chs.map(c => `<option value="${c[1]}" ${Number(c[1])===st.sCh?"selected":""}>Ch. ${c[1]} (${fmtWords(c[6])}) — ${esc(String(c[4]||"").replace(/^\d+\.\s*/,""))}</option>`).join("");
     const endOpts = chs.map(c => `<option value="${c[1]}" ${Number(c[1])===st.eCh&&st.eCh>st.sCh?"selected":""}>Ch ${c[1]}: ${esc(String(c[4]||"").replace(/^\d+\.\s*/,""))}</option>`).join("");
     const chBox = chs.length ? `${partSel}<div class="sf-grid"><label>From Chapter<select id="ulStartCh" onchange="onLogChChange()"><option value="0">None (pages only)</option>${chOpts}</select></label><label>To Chapter<select id="ulEndCh" onchange="onLogChChange()"><option value="">Single chapter</option>${endOpts}</select></label></div>` : `<label>Chapters Read (e.g. 1-5)<input id="ulChTxt" value="${st.sCh? (st.eCh>st.sCh?st.sCh+'-'+st.eCh:st.sCh):""}" placeholder="e.g. 1-3"></label>`;
-    progHtml = `${chBox}<div class="sf-grid"><label>Total Kobo Pages<input id="ulTotPages" type="number" value="${esc(st.totPages)}" oninput="onLogChChange()" placeholder="e.g. 240"></label><label>Current Kobo Page<input id="ulCurPage" type="number" value="${esc(st.curPage)}" placeholder="e.g. 68"></label></div>`;
+    progHtml = `${chBox}<div class="sf-grid"><label>Total Kobo Pages<input id="ulTotPages" type="number" value="${esc(st.totPages)}" oninput="onLogChChange()" placeholder="e.g. 240"></label><label>Current Kobo Page<input id="ulCurPage" type="number" value="${esc(st.curPage)}" placeholder="${esc(st.pageHint||"Optional")}"></label></div>`;
   } else if (st.isBook && st.mode !== "hold" && st.mode !== "resume") {
-    progHtml = `<div class="sf-grid"><label>Total Pages<input id="ulTotPages" type="number" value="${esc(st.totPages)}" placeholder="e.g. 367"></label><label>Current Page Reached<input id="ulCurPage" type="number" value="${esc(st.curPage)}" placeholder="e.g. 142"></label></div>`;
+    progHtml = `<div class="sf-grid"><label>Total Pages<input id="ulTotPages" type="number" value="${esc(st.totPages)}" placeholder="e.g. 367"></label><label>Current Page Reached<input id="ulCurPage" type="number" value="${esc(st.curPage)}" placeholder="${esc(st.pageHint||"Optional")}"></label></div>`;
   }
   const showDates = st.mode === "finished" || st.mode === "caughtup" || st.mode === "past" || st.passMode === "start" || st.passMode === "reread";
   const dateHtml = showDates ? `<div class="sf-grid"><label>Start Date${st.mode==="past"?" / Year":""}<input id="ulStartDt" type="${st.mode==="past"?"text":"date"}" value="${esc(st.startDt)}"></label><label>${st.mode==="finished"?"Finish":"Session"} Date${st.mode==="past"?" / Year":""}<input id="ulEndDt" type="${st.mode==="past"?"text":"date"}" value="${esc(st.endDt)}"></label></div>` : `<label>Date<input id="ulEndDt" type="date" value="${esc(st.endDt)}"></label>`;
   const gOpts = ["", "Green", "Yellow", "Red"], wSel = gOpts.map(v => `<option value="${v}" ${item.W===v?"selected":""}>${v||"Not set"}</option>`).join(""), cSel = gOpts.map(v => `<option value="${v}" ${item.C===v?"selected":""}>${v||"Not set"}</option>`).join("");
   const fav = String(item.Favorite || "").toLowerCase() === "yes";
   const finExtra = (st.mode === "finished" || st.mode === "caughtup" || st.mode === "past") ? `${!st.isBook ? `<div class="sf-grid"><label>Writing [W]<select id="ulW">${wSel}</select></label><label>Content [C]<select id="ulC">${cSel}</select></label></div>` : ""}<label class="char-opt"><input type="checkbox" id="ulFav" ${fav?"checked":""}><span>Mark Favorite (\u2665)</span></label>${st.mode==="past"?`<label class="char-opt"><input type="checkbox" id="ulMarkRtd"><span>Mark Finished (${st.isBook?"RTD":"RTD"})</span></label>`:""}` : "";
-  const charHtml = !st.isBook ? `<label>Send to Char? (optional)<div class="seg-row">${[["","Undecided"],["Yes","Yes"],["No","No"]].map(([v,l]) => `<button type="button" class="seg-pill ${v==="Yes"?"char-yes":""} ${st.charVal===v?"active":""}" onclick="STATE.logSt.charVal='${v}';renderUnifiedLog()">${l}</button>`).join("")}</div></label>` : "";
+  const charHtml = !st.isBook ? (st.charLocked ? `<div class="seg-row"><span class="char-locked-badge">\u2713 Sent to Char</span><button type="button" class="text-btn" onclick="STATE.logSt.charLocked=false;renderUnifiedLog()">Edit</button></div>` : `<label>Send to Char?<div class="seg-row">${[["","Undecided"],["No","No"],["To Send","To Send"],["Sent","Sent"]].map(([v,l]) => `<button type="button" class="seg-pill ${v==="Sent"?"char-yes":(v==="To Send"?"char-tosend":"")} ${st.charVal===v?"active":""}" onclick="STATE.logSt.charVal='${v}';renderUnifiedLog()">${l}</button>`).join("")}</div></label>`) : "";
   const delBtn = st.editId ? `<button type="button" class="btn-pill danger" onclick="delLog('${esc(st.editId)}')">Delete</button>` : `<span></span>`;
-  mc.innerHTML = `<div class="form-box"><h3>${st.editId ? "Edit Log" : "Log"} \u2014 ${esc(item.Title)}</h3>${modeHtml}${progHtml}${dateHtml}${finExtra}${charHtml}<div class="row-btns split">${delBtn}<div style="display:flex;gap:6px"><button type="button" class="btn-pill" onclick="closeModal()">Cancel</button><button type="button" class="btn-pill pink" onclick="submitUnifiedLog()">Save</button></div></div></div>`;
+  mc.innerHTML = `<div class="form-box"><h3>${st.editId ? "Edit Log" : "Log"} \u2014 ${esc(item.Title)}</h3><div class="log-ctx-bar">${esc(st.progCtx||"")}</div>${modeHtml}${progHtml}${dateHtml}${finExtra}${charHtml}<div class="row-btns split">${delBtn}<div style="display:flex;gap:6px"><button type="button" class="btn-pill" onclick="closeModal()">Cancel</button><button type="button" class="btn-pill pink" onclick="submitUnifiedLog()">Save</button></div></div></div>`;
   document.getElementById("modalBackdrop").classList.remove("hidden");
 }function submitUnifiedLog() {
   const st = STATE.logSt; if (!st) return;
@@ -461,13 +463,13 @@ function renderUnifiedLog() {
     if (cEl) { item.C = cEl.value; fUpd.C = cEl.value; }
     if (favEl) { item.Favorite = favEl.checked ? "Yes" : ""; fUpd.Favorite = item.Favorite; }
     if (Object.keys(fUpd).length > 1) queueAction({ action: "upsert", tab: "Fics", keyCol: "Identifiers", row: fUpd });
-    if (st.charVal === "Yes" && !st.hadCharYes) sendToChar(st.idx, false);
+    if (st.charVal !== String(item["Rec for Char"]||"")) { item["Rec for Char"] = st.charVal; fUpd["Rec for Char"] = st.charVal; } if (st.charVal === "Sent" && !st.hadCharYes) sendToChar(st.idx, false); const logCharVal = st.charVal === "Sent" ? "Yes" : (st.charVal === "No" ? "No" : "");
   }
   const hasPayload = st.editId || chRead || cp > 0 || st.mode === "finished" || st.mode === "caughtup" || st.mode === "past" || st.charVal;
   if (hasPayload) {
     const tMap = { reading: st.isBook ? "Pages" : "Chapter", finished: "Finish", caughtup: "Chapter", hold: "On Hold", resume: "Resume", past: "Past Read" };
     const existing = st.editId ? STATE.data.logs.find(l => String(l["Log ID"]) === String(st.editId)) : null;
-    const row = existing ? Object.assign({}, existing, { "Date Started": sDt, "Date Finished": eDt, "Words Logged": st.isBook ? "" : words, "Pages Range": pgRange || existing["Pages Range"] || "", "Pages Read": cp || "", "Chapters Read": chRead, "Send to Char?": st.isBook ? "" : st.charVal, "Local Date": eDt }) : { "Log ID": "log_" + (Date.now() + 1), "Fic ID": st.isBook ? "" : item.Identifiers, "Book ID": st.isBook ? item["Book Id"] : "", Type: tMap[st.mode] || "Chapter", "Date Started": sDt, "Date Finished": eDt, "Words Logged": st.isBook ? "" : words, "Pages Range": pgRange, "Pages Read": cp || "", "Chapters Read": chRead, "Kobo Settings": "", "Send to Char?": st.isBook ? "" : st.charVal, "Timestamp UTC": new Date(Date.now() + 1).toISOString(), "Local Date": eDt };
+    const row = existing ? Object.assign({}, existing, { "Date Started": sDt, "Date Finished": eDt, "Words Logged": st.isBook ? "" : words, "Pages Range": pgRange || existing["Pages Range"] || "", "Pages Read": cp || "", "Chapters Read": chRead, "Send to Char?": st.isBook ? "" : logCharVal, "Local Date": eDt }) : { "Log ID": "log_" + (Date.now() + 1), "Fic ID": st.isBook ? "" : item.Identifiers, "Book ID": st.isBook ? item["Book Id"] : "", Type: tMap[st.mode] || "Chapter", "Date Started": sDt, "Date Finished": eDt, "Words Logged": st.isBook ? "" : words, "Pages Range": pgRange, "Pages Read": cp || "", "Chapters Read": chRead, "Kobo Settings": "", "Send to Char?": st.isBook ? "" : logCharVal, "Timestamp UTC": new Date(Date.now() + 1).toISOString(), "Local Date": eDt };
     if (existing) Object.assign(existing, row); else STATE.data.logs.push(row);
     queueAction({ action: "upsert", tab: "Reading_Log", keyCol: "Log ID", row });
   }
@@ -545,9 +547,9 @@ function renderSortFilter() {
   const fb = document.getElementById("sfDrawer"), isB = STATE.tab === "books", sList = isB ? BOOK_SORTS : FIC_SORTS;
   const curLbl = (sList.find(x => x[0] === STATE.sort) || sList[0])[1].replace("Date ", "").replace("Year ", "");
   const sortHtml = `<div class="sort-split"><button onclick="toggleSfPop('sort',event)">${esc(curLbl)}</button><button class="dir-btn" onclick="STATE.sortDir*=-1;renderSortFilter();render()">${STATE.sortDir === 1 ? "\u2191" : "\u2193"}</button></div>`;
-  const tDefs = isB ? [["fav","Favorite"]] : [["upd","Update"],["fav","Favorite"],["kobo","Kobo"]];
+  const tDefs = isB ? [["alltabs","All Tabs"],["fav","Favorite"]] : [["alltabs","All Tabs"],["wip","WIP"],["upd","Update"],["fav","Favorite"],["kobo","Kobo"]];
   const togHtml = tDefs.map(([k, l]) => `<button class="chip ${STATE.toggles.includes(k)?"active":""}" onclick="toggleArr(STATE.toggles,'${k}');renderSortFilter();render()">${l}</button>`).join("");
-  const row1 = `<div class="sf-top-row"><div class="sf-search-box"><input id="searchInput" type="search" value="${esc(STATE.search)}" placeholder="Search..." oninput="STATE.search=this.value;render()" autocomplete="off" />${STATE.search ? `<button class="text-btn" onclick="STATE.search='';renderSortFilter();render()">&#10005;</button>` : ""}</div>${sortHtml}${togHtml}</div>`;
+  const row1 = `<div class="sf-top-row"><div class="sf-search-box"><input id="searchInput" type="search" value="${esc(STATE.search)}" placeholder="Search..." oninput="STATE.search=this.value;render()" autocomplete="off" />${STATE.search ? `<button class="text-btn" onclick="STATE.search='';renderSortFilter();render()">&#10005;</button>` : ""}</div>${sortHtml}</div><div class="sf-toggles-row">${togHtml}</div>`;
   const r2Btn = (k, lbl, arr) => `<button class="chip ${arr.length?"active":""}" onclick="toggleSfPop('${k}',event)">${lbl}${arr.length ? " (" + arr.length + ")" : ""} \u25BE</button>`;
   const row2 = isB ? `<div class="sf-row2-1">${r2Btn("genre","Genre",STATE.genres)}</div>` : `<div class="sf-row2-4">${r2Btn("fandom","Fandom",STATE.fandoms)}${r2Btn("ship","Ship",STATE.ships)}${r2Btn("char","Character",STATE.chars)}${r2Btn("rating","Rating",STATE.ratings)}</div>`;
   let popHtml = "";
@@ -602,14 +604,14 @@ function filterAndSortBooks(list) {
 }
 function render() {
   clearHold();
-  const mv = document.getElementById("mainView"), vb = document.getElementById("viewBtn"), vMap = { reading: "Reading", tbr: "Unread", wip: "Work in Progress", rtd: "Finished", books: "Books", onhold: "Holds", stats: "Stats", down: "Links" }; if (vb) vb.innerHTML = (vMap[STATE.tab] || "Reading") + " &#9662;";
+  document.querySelectorAll(".tabbar .tab-item[data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===STATE.tab)); const mv = document.getElementById("mainView"), vb = document.getElementById("viewBtn"), vMap = { reading: "Reading", tbr: "Unread", wip: "Work in Progress", rtd: "Finished", books: "Books", onhold: "Holds", stats: "Stats", down: "Links" }; if (vb) vb.innerHTML = (vMap[STATE.tab] || "Reading") + " &#9662;";
   const allF = STATE.data.fics.map((item, idx) => ({ item, idx })), allB = STATE.data.books.map((item, idx) => ({ item, idx })), q = STATE.search.trim().toLowerCase();
-  if (STATE.tab === "reading") {
+  if (STATE.toggles.includes("alltabs")) { const mf = filterAndSortFics(allF.filter(({item})=>!STATE.toggles.includes("wip")||String(item["Reading Status"]||"").trim().toLowerCase()==="wip")), mb = (STATE.toggles.includes("wip")||STATE.toggles.includes("upd")||STATE.toggles.includes("kobo")||STATE.fandoms.length||STATE.ships.length||STATE.chars.length||STATE.ratings.length) ? [] : filterAndSortBooks(allB); mv.innerHTML = (mf.length ? `<div class="sec-head">ALL FICS (${mf.length})</div>` + mf.map(({item,idx})=>String(item["Reading Status"]||"").trim().toLowerCase()==="reading"?renderActiveCard(item,idx,false,false):renderCompactCard(item,idx,false,STATE.tab)).join("") : "") + (mb.length ? `<div class="sec-head">ALL BOOKS (${mb.length})</div>` + mb.map(({item,idx})=>renderCompactCard(item,idx,true,STATE.bookSub)).join("") : "") || `<div class="sec-head">No matching items.</div>`; return; } if (STATE.tab === "reading") {
     const rf = filterAndSortFics(allF.filter(({ item }) => { const s = String(item["Reading Status"] || "").trim().toLowerCase(); return q ? (s !== "rtd" && s !== "read") : s === "reading"; }));
     const rb = filterAndSortBooks(allB.filter(({ item }) => { const sh = String(item["Exclusive Shelf"] || "").trim().toLowerCase(); return q ? (sh === "currently-reading" || sh === "on-hold") : sh === "currently-reading"; }));
     mv.innerHTML = (rf.length ? `<div class="sec-head">FICS (${rf.length})</div>` + rf.map(({ item, idx }) => renderActiveCard(item, idx, false, String(item["Reading Status"] || "").trim().toLowerCase() === "on hold")).join("") : "") + (rb.length ? `<div class="sec-head">BOOKS (${rb.length})</div>` + rb.map(({ item, idx }) => renderActiveCard(item, idx, true, String(item["Exclusive Shelf"] || "").trim().toLowerCase() === "on-hold")).join("") : "") || `<div class="sec-head">Nothing currently reading</div>`;
-  } else if (STATE.tab === "tbr" || STATE.tab === "wip" || STATE.tab === "rtd") {
-    const mapSt = { tbr: "Unread", wip: "Work in Progress", rtd: "Finished" }, list = filterAndSortFics(allF.filter(({ item }) => { const s = String(item["Reading Status"] || "").trim().toLowerCase(); return STATE.tab === "rtd" ? (s === "rtd" || s === "read") : s === STATE.tab; }));
+  } else if (STATE.tab === "tbr" || STATE.tab === "rtd") { document.querySelectorAll(".tabbar .tab-item[data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===STATE.tab));
+    const mapSt = { tbr: "Unread", rtd: "Finished" }, baseL = filterAndSortFics(allF.filter(({ item }) => { const s = String(item["Reading Status"] || "").trim().toLowerCase(); if (STATE.toggles.includes("wip")) return s === "wip"; return STATE.tab === "rtd" ? (s === "wip" || s === "rtd" || s === "read") : s === STATE.tab; })), list = STATE.tab === "rtd" ? [...baseL.filter(x=>String(x.item["Reading Status"]||"").trim().toLowerCase()==="wip"), ...baseL.filter(x=>String(x.item["Reading Status"]||"").trim().toLowerCase()!=="wip")] : baseL;
     mv.innerHTML = `<div class="sec-head">${mapSt[STATE.tab]} (${list.length})</div>` + (list.length ? list.map(({ item, idx }) => renderCompactCard(item, idx, false, STATE.tab)).join("") : `<div class="sec-head">No fics here.</div>`);
   } else if (STATE.tab === "books") {
     const bySub = { reading: allB.filter(({ item }) => ["currently-reading", "on-hold"].includes(String(item["Exclusive Shelf"] || "").trim().toLowerCase())), tbr: allB.filter(({ item }) => String(item["Exclusive Shelf"] || "").trim().toLowerCase() === "to-read"), rtd: allB.filter(({ item }) => String(item["Exclusive Shelf"] || "").trim().toLowerCase() === "read") };
@@ -624,18 +626,57 @@ function render() {
     const totW = rtdF.reduce((s, f) => s + (Number(f.Words) || 0), 0), totP = rtdB.reduce((s, b) => s + (Number(b["Number of Pages"]) || 0), 0);
     mv.innerHTML = `<div class="sec-head">STATS OVERVIEW</div><div class="card"><div class="card-body"><div><strong>Fics Read:</strong> ${rtdF.length} / ${fics.length} (${totW.toLocaleString()} words)</div><div><strong>Books Read:</strong> ${rtdB.length} / ${books.length} (${totP.toLocaleString()} pages)</div><div><strong>Logs / Quotes / Notes:</strong> ${STATE.data.logs.length} / ${STATE.data.quotes.length} / ${STATE.data.notes.length}</div></div></div>`;
   } else if (STATE.tab === "down") {
-    mv.innerHTML = `<div class="sec-head">LINKS (${STATE.data.down.length})</div><div class="subbar" style="border-radius:12px"><input id="downUrl" type="url" placeholder="Paste AO3 or book URL..."><button class="btn-pill pink sm" onclick="addDownLink()">+ Add</button></div>` + (STATE.data.down.length ? STATE.data.down.map(d => `<div class="card" style="padding:7px 9px;cursor:pointer" onclick="openDownEdit('${esc(d["Down ID"])}')"><div class="card-title">${esc(d.URL)}</div><div class="card-sub">Added: ${esc(fmtDate(d["Added At"]))}</div></div>`).join("") : `<div class="sec-head">No links queued.</div>`);
+    mv.innerHTML = `<div class="sec-head">LINKS (${STATE.data.down.length})</div><div class="subbar" style="position:static;border-radius:12px"><input id="downUrl" type="url" placeholder="Paste AO3 or book URL..."><button class="btn-pill pink sm" onclick="addDownLink()">+ Add</button></div>` + (STATE.data.down.length ? STATE.data.down.map(d => `<div class="card" style="padding:7px 9px;cursor:pointer" onclick="openDownEdit('${esc(d["Down ID"])}')"><div class="card-title">${esc(d.URL)}</div><div class="card-sub">Added: ${esc(fmtDate(d["Added At"]))}</div></div>`).join("") : `<div class="sec-head">No links queued.</div>`);
   }
   bindGestures(mv);
 }
 function initUI() {
-  const vTabs = [["reading","Reading"],["tbr","Unread"],["wip","Work in Progress"],["rtd","Finished"],["books","Books"]]; document.getElementById("viewBtn").onclick = e => { e.stopPropagation(); document.getElementById("navDrawer").classList.add("hidden"); document.getElementById("sfDrawer").classList.add("hidden"); const vd = document.getElementById("viewDrawer"); vd.classList.toggle("hidden"); vd.innerHTML = vTabs.map(([k,l]) => `<button style="${STATE.tab===k?'color:#ff7ab8':''}" onclick="document.getElementById('viewDrawer').classList.add('hidden');STATE.search='';STATE.tab='${k}';render()">${l}</button>`).join(""); };
-  document.getElementById("sfToggle").onclick = e => { e.stopPropagation(); document.getElementById("viewDrawer").classList.add("hidden"); document.getElementById("navDrawer").classList.add("hidden"); const fb = document.getElementById("sfDrawer"); fb.classList.toggle("hidden"); if (!fb.classList.contains("hidden")) { renderSortFilter(); document.getElementById("searchInput")?.focus(); } };
-  document.getElementById("menuBtn").onclick = e => { e.stopPropagation(); document.getElementById("viewDrawer").classList.add("hidden"); document.getElementById("sfDrawer").classList.add("hidden"); const dr = document.getElementById("navDrawer"); dr.classList.toggle("hidden"); dr.innerHTML = `<button onclick="document.getElementById('navDrawer').classList.add('hidden');STATE.tab='down';render()">Links</button><button onclick="document.getElementById('navDrawer').classList.add('hidden');STATE.tab='onhold';render()">Holds</button><button onclick="document.getElementById('navDrawer').classList.add('hidden');STATE.tab='stats';render()">Stats</button><button onclick="document.getElementById('navDrawer').classList.add('hidden');toggleUser()">Users</button><button onclick="document.getElementById('navDrawer').classList.add('hidden');openSetupModal()">Setup</button>`; };
+  window.resetUI = () => {
+    STATE.search = ""; STATE.toggles = []; STATE.fandoms = []; STATE.ships = [];
+    STATE.chars = []; STATE.ratings = []; STATE.genres = []; STATE.sfPop = null;
+    STATE.expanded = {}; STATE.quickPop = null;
+    document.getElementById("sfDrawer")?.classList.add("hidden");
+    document.getElementById("navDrawer")?.classList.add("hidden");
+    document.getElementById("sfToggle")?.classList.remove("tool-open");
+    document.getElementById("menuBtn")?.classList.remove("tool-open");
+  };
+  window.onNavTab = t => {
+    if (STATE.tab === t && !STATE.toggles.includes("alltabs")) { syncNow(true); return; }
+    resetUI(); STATE.tab = t; render();
+  };
+  document.getElementById("sfToggle").onclick = e => {
+    e.stopPropagation();
+    document.getElementById("navDrawer")?.classList.add("hidden");
+    document.getElementById("menuBtn")?.classList.remove("tool-open");
+    const fb = document.getElementById("sfDrawer"), closed = fb.classList.toggle("hidden");
+    document.getElementById("sfToggle").classList.toggle("tool-open", !closed);
+    if (!closed) { renderSortFilter(); document.getElementById("searchInput")?.focus(); }
+  };
+  document.getElementById("menuBtn").onclick = e => {
+    e.stopPropagation();
+    document.getElementById("sfDrawer")?.classList.add("hidden");
+    document.getElementById("sfToggle")?.classList.remove("tool-open");
+    const dr = document.getElementById("navDrawer"), closed = dr.classList.toggle("hidden");
+    document.getElementById("menuBtn").classList.toggle("tool-open", !closed);
+    dr.innerHTML = `<button onclick="document.getElementById('navDrawer').classList.add('hidden');syncNow(true)">Sync Now</button><button onclick="onNavTab('books')">Books</button><button onclick="onNavTab('down')">Links</button><button onclick="onNavTab('onhold')">Holds</button><button onclick="onNavTab('stats')">Stats</button><button onclick="document.getElementById('navDrawer').classList.add('hidden');toggleUser()">User (${esc(STATE.user)})</button><button onclick="document.getElementById('navDrawer').classList.add('hidden');openSetupModal()">Setup</button>`;
+  };
   document.getElementById("modalBackdrop").onclick = e => { if (e.target.id === "modalBackdrop") closeModal(); };
-  window.addEventListener("scroll", clearHold, { passive: true });
-  document.body.onclick = e => { if (!e.target.closest("#viewDrawer") && !e.target.closest("#viewBtn")) document.getElementById("viewDrawer").classList.add("hidden"); if (!e.target.closest("#navDrawer") && !e.target.closest("#menuBtn")) document.getElementById("navDrawer").classList.add("hidden"); if (!e.target.closest("#sfDrawer") && !e.target.closest("#sfToggle")) { STATE.sfPop = null; document.getElementById("sfDrawer").classList.add("hidden"); } if (STATE.quickPop && !e.target.closest(".quick-pop")) { STATE.quickPop = null; render(); } };
-  if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js?v=32").catch(() => {});
+  document.body.onclick = e => {
+    if (!e.target.closest("#navDrawer") && !e.target.closest("#menuBtn")) {
+      document.getElementById("navDrawer")?.classList.add("hidden");
+      document.getElementById("menuBtn")?.classList.remove("tool-open");
+    }
+    if (!e.target.closest("#sfDrawer") && !e.target.closest("#sfToggle")) {
+      STATE.sfPop = null;
+      document.getElementById("sfDrawer")?.classList.add("hidden");
+      document.getElementById("sfToggle")?.classList.remove("tool-open");
+    }
+    if (STATE.quickPop && !e.target.closest(".quick-pop") && !e.target.closest(".plus-pill")) {
+      STATE.quickPop = null; render(); if (STATE.detail) renderDetail();
+    }
+  };
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js?v=33").catch(() => {});
   render(); syncNow(false);
 }
 initUI();
+
